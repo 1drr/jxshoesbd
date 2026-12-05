@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+
+# build-time research artifacts (product images were sourced from these)
+data/imgsearch/
+data/img_urls.json
+
+# env & logs
+.env*
+*.log
+nohup.out
+
+# os
+.DS_Store
