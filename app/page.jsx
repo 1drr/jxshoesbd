@@ -28,20 +28,12 @@ const VOUCHERS = [
   { amount: "10,000", tone: "#1e293b", text: "#fff" },
 ];
 
-/* quick links per category (matches /shop/[category] filters) */
-const CAT_SUBS = {
-  men: ["Formal Shoes", "Casual Shoes", "Sports Shoes", "Sandals"],
-  women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes"],
-  boys: ["School Shoes", "Sneakers", "Casual Shoes", "Sports Shoes"],
-  girls: ["School Shoes", "Sandals", "Sneakers"],
-};
-
 export default function HomePage() {
   return (
     <div className="pb-6">
       <HeroSlider />
 
-      {/* ── shop by category — corporate catalog cards ── */}
+      {/* ── shop by category — clean tiles: image + name only ── */}
       <section className="mx-auto max-w-[1400px] px-4 pt-16 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="max-w-xl">
@@ -62,48 +54,27 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {CATEGORIES.map((c) => (
-            <div
+            <Link
               key={c.slug}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.3)]"
+              href={`/shop/${c.slug}`}
+              aria-label={`Shop ${c.name}'s shoes`}
+              className="group relative block overflow-hidden rounded-xl border border-neutral-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.3)]"
             >
-              {/* whole-card link */}
-              <Link href={`/shop/${c.slug}`} className="absolute inset-0 z-10" aria-label={`Shop ${c.name}'s shoes`} />
-
-              {/* image tile — title overlaid on gradient */}
-              <div className="relative overflow-hidden">
-                <img
-                  src={c.img}
-                  alt={c.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-[1.06] sm:aspect-[4/3]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/5" />
-
-                <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/50 bg-white/15 text-white backdrop-blur transition duration-300 group-hover:border-red-700 group-hover:bg-red-700 sm:right-4 sm:top-4 sm:h-9 sm:w-9">
-                  <IconArrowRight className="h-4 w-4 -rotate-45" />
-                </span>
-
-                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                  <h3 className="text-[15px] font-extrabold uppercase leading-tight tracking-tight text-white sm:text-[17px]">{c.name}</h3>
-                </div>
-              </div>
-
-              {/* sub-links (tablet & up) */}
-              <div className="relative z-20 hidden flex-wrap gap-x-3 gap-y-1.5 border-t border-neutral-100 px-5 py-3.5 sm:flex">
-                {CAT_SUBS[c.slug].map((s) => (
-                  <Link
-                    key={s}
-                    href={`/shop/${c.slug}?sub=${encodeURIComponent(s)}`}
-                    className="text-[11.5px] font-semibold text-neutral-500 transition hover:text-red-700"
-                  >
-                    {s}
-                  </Link>
-                ))}
-              </div>
-            </div>
+              <img
+                src={c.img}
+                alt={c.name}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/11] w-full object-cover transition duration-500 group-hover:scale-[1.05]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
+              <span className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-red-700 transition-transform duration-300 group-hover:scale-x-100" />
+              <h3 className="absolute inset-x-0 bottom-0 truncate p-3.5 text-base font-black uppercase leading-none tracking-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] sm:p-4 sm:text-xl">
+                {c.name}{c.name.endsWith("s") ? "\u2019" : "\u2019s"}
+              </h3>
+            </Link>
           ))}
         </div>
       </section>
@@ -131,31 +102,38 @@ export default function HomePage() {
                 <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
             </div>
-            <div className="relative flex justify-center gap-4">
-              {/* voucher cards */}
-              {VOUCHERS.map((v, idx) => (
-                <div
-                  key={v.amount}
-                  className="relative flex h-44 w-36 rotate-0 flex-col justify-between rounded-2xl p-4 shadow-xl transition duration-300 hover:-translate-y-2 sm:h-52 sm:w-40"
-                  style={{ backgroundColor: v.tone, color: v.text, transform: `translateY(${idx === 1 ? "-12px" : "0"})` }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-[0.18em] opacity-80">J.XSHOES</span>
-                    <span className="h-4 w-4 rounded-full bg-white/90" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest opacity-70">Gift Voucher</p>
-                    <p className="mt-1 text-3xl font-extrabold tracking-tight">Tk {v.amount}</p>
-                    <div className="mt-2.5 border-t border-dashed border-white/30 pt-2 text-[9px] uppercase tracking-wider opacity-70">
-                      Redeemable at any J.X store
+            <div className="relative flex justify-center">
+              {/* voucher cards — 3-up grid, scales down on mobile */}
+              <div className="grid w-full max-w-md grid-cols-3 gap-2.5 sm:gap-4">
+                {VOUCHERS.map((v, idx) => (
+                  <div
+                    key={v.amount}
+                    className="relative flex h-36 flex-col justify-between rounded-xl p-2.5 shadow-xl transition duration-300 hover:-translate-y-2 sm:h-52 sm:rounded-2xl sm:p-4"
+                    style={{ backgroundColor: v.tone, color: v.text, transform: idx === 1 ? "translateY(-10px)" : undefined }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[8px] font-bold uppercase tracking-[0.18em] opacity-80 sm:text-[9px]">J.XSHOES</span>
+                      <span className="h-3 w-3 rounded-full bg-white/90 sm:h-4 sm:w-4" />
+                    </div>
+                    <div>
+                      <p className="text-[8px] font-semibold uppercase tracking-widest opacity-70 sm:text-[10px]">Gift Voucher</p>
+                      <p className="mt-1 text-lg font-extrabold tracking-tight sm:text-3xl">Tk {v.amount}</p>
+                      <div className="mt-1.5 border-t border-dashed border-white/30 pt-1.5 text-[7px] uppercase tracking-wider opacity-70 sm:mt-2.5 sm:pt-2 sm:text-[9px]">
+                        Redeemable at any J.X store
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-              <p className="absolute -top-1 right-2 rounded-full bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-900 shadow-sm">
+                ))}
+              </div>
+              <p className="absolute -top-1 right-2 hidden rounded-full bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-900 shadow-sm sm:block">
                 EMI available · Min. Tk 5,000
               </p>
             </div>
+            <p className="mt-5 flex sm:hidden justify-center">
+              <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-900 shadow-sm">
+                EMI available · Min. Tk 5,000
+              </span>
+            </p>
           </div>
         </div>
       </section>

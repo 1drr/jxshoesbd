@@ -1,23 +1,36 @@
 import Link from "next/link";
 import { Logo } from "./Header";
-import { BRANDS } from "@/data/products";
 
 const COLS = [
   {
     title: "About",
-    links: ["About Us", "Careers", "J.XSHOES Club", "Store Locator", "Newsroom"],
+    links: [
+      { label: "About Us", href: "/about" },
+      { label: "Careers", href: "/about" },
+      { label: "J.XSHOES Club", href: "/register" },
+      { label: "Store Locator", href: "/about" },
+      { label: "Newsroom", href: "/about" },
+    ],
   },
   {
     title: "Information",
-    links: ["Terms & Conditions", "Payment Options", "Privacy Policy", "EMI Policy", "Delivery Information"],
-  },
-  {
-    title: "Popular Brands",
-    links: BRANDS.map((b) => b.name),
+    links: [
+      { label: "Terms & Conditions", href: "/terms" },
+      { label: "Payment Options", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "EMI Policy", href: "/terms" },
+      { label: "Delivery Information", href: "/terms" },
+    ],
   },
   {
     title: "Customer Service",
-    links: ["FAQs", "Track Your Order", "Returns & Exchange", "Warranty Claim", "Contact Us"],
+    links: [
+      { label: "FAQs", href: "/about" },
+      { label: "Track Your Order", href: "/account" },
+      { label: "Returns & Exchange", href: "/terms" },
+      { label: "Warranty Claim", href: "/terms" },
+      { label: "Contact Us", href: "/about" },
+    ],
   },
 ];
 
@@ -51,30 +64,26 @@ export default function Footer() {
             </p>
           </div>
           <div className="shrink-0 text-center md:text-right">
-            <button className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-neutral-950 transition hover:bg-red-700 hover:text-white">
+            <Link href="/register" className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-neutral-950 transition hover:bg-red-700 hover:text-white">
               Join for free
               <span className="transition group-hover:translate-x-0.5">→</span>
-            </button>
+            </Link>
             <p className="mt-3 text-xs text-neutral-500">
-              Already a member? <Link href="#" className="font-semibold text-white underline underline-offset-2 hover:text-red-400">Sign in</Link>
+              Already a member? <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-red-400">Sign in</Link>
             </p>
           </div>
         </div>
       </div>
 
       {/* ── main columns ── */}
-      <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-3 lg:grid-cols-6">
+      <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-3 lg:grid-cols-5">
         {COLS.map((col) => (
-          <div key={col.title} className={col.title === "Customer Service" ? "lg:col-span-1" : ""}>
+          <div key={col.title}>
             <h4 className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">{col.title}</h4>
             <ul className="space-y-3 text-sm">
               {col.links.map((l) => (
-                <li key={l}>
-                  {col.title === "Popular Brands" ? (
-                    <Link href={`/shop?brand=${l}`} className="text-neutral-300 transition hover:text-white">{l}</Link>
-                  ) : (
-                    <Link href="#" className="text-neutral-300 transition hover:text-white">{l}</Link>
-                  )}
+                <li key={l.label}>
+                  <Link href={l.href} className="text-neutral-300 transition hover:text-white">{l.label}</Link>
                 </li>
               ))}
             </ul>

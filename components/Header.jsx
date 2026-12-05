@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
+import { useAuth } from "@/lib/auth";
 import { cx, tk } from "@/lib/format";
 import { IconCart, IconHeart, IconUser, IconSearch, IconChevron, IconLocation, IconPhone, IconClock, IconTrending, IconX } from "./Icons";
 import { PRODUCTS, BRANDS, CATEGORY_META } from "@/data/products";
@@ -60,7 +61,7 @@ const POPULAR = ["Sneaker", "Loafer", "Sandal", "Heel", "School Shoes", "Formal"
 export function Logo({ light, className, src }) {
   return (
     <Link href="/" aria-label="J.XSHOES — Home" className={cx("flex shrink-0 select-none items-center", className)}>
-      <img src={src || "/logo.png"} alt="J.XSHOES" className="h-6 w-auto sm:h-7 md:h-8 lg:h-9" />
+      <img src={src || "/logo.png"} alt="J.XSHOES" className="h-8 w-auto sm:h-8 md:h-9 lg:h-10" />
     </Link>
   );
 }
@@ -367,6 +368,7 @@ const SUBCATS_SCHOOL = {
 
 export default function Header() {
   const { count, wish } = useCart();
+  const { user } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -454,28 +456,32 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-white" onMouseLeave={scheduleClose}>
-      {/* ── black utility strip (bata-style) ── */}
-      {!scrolled && (
-        <div className="hidden bg-neutral-950 text-white md:block">
+      {/* ── brand-red utility strip — always visible on mobile/tablet, desktop hides it on scroll ── */}
+      <div className={cx("hidden bg-[#ec1e24] text-white md:block", scrolled && "lg:hidden")}>
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 text-[11px] font-medium tracking-[0.06em]">
-            <Link href="#" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
-              <IconLocation className="h-3.5 w-3.5" /> Find A Store
-            </Link>
+            <div className="flex items-center gap-5">
+              <Link href="#" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
+                <IconLocation className="h-3.5 w-3.5" /> Find A Store
+              </Link>
+              <Link href="/account" className="hidden items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white lg:flex">
+                Track Order
+              </Link>
+            </div>
             <div className="flex items-center gap-4">
-              <button onClick={() => setPromo((v) => (v - 1 + PROMOS.length) % PROMOS.length)} aria-label="Previous offer" className="px-1 text-white/50 transition hover:text-white">‹</button>
+              <button onClick={() => setPromo((v) => (v - 1 + PROMOS.length) % PROMOS.length)} aria-label="Previous offer" className="px-1 text-white/60 transition hover:text-white">‹</button>
               <p key={promo} className="animate-fade-in py-2.5 text-center">{PROMOS[promo]}</p>
-              <button onClick={() => setPromo((v) => (v + 1) % PROMOS.length)} aria-label="Next offer" className="px-1 text-white/50 transition hover:text-white">›</button>
+              <button onClick={() => setPromo((v) => (v + 1) % PROMOS.length)} aria-label="Next offer" className="px-1 text-white/60 transition hover:text-white">›</button>
             </div>
             <a href="tel:09612345678" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
               <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>09612-345678
             </a>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* ── main bar: search trigger · logo · actions ── */}
-      <div className={cx("relative border-b border-neutral-200/70 bg-white", scrolled ? "shadow-[0_2px_10px_rgba(0,0,0,0.06)]" : "")}>
-        <div className={cx("mx-auto flex max-w-[1400px] items-center px-3 transition-all sm:px-6", scrolled ? "h-14 gap-2 sm:gap-3" : "h-[68px] gap-2 sm:gap-4")}>
+      <div className={cx("relative border-b border-neutral-200/70 bg-white", scrolled ? "lg:shadow-[0_2px_10px_rgba(0,0,0,0.06)]" : "")}>
+        {/* mobile: fixed height, never changes on scroll — shrink effect is desktop-only */}
+        <div className={cx("relative mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 transition-all sm:px-6 sm:gap-4", scrolled ? "lg:h-14" : "lg:h-[68px]")}>
           {/* left cluster: menu + (desktop) search trigger */}
           <div className={cx("flex flex-1 items-center gap-1.5", scrolled && "lg:flex-none")}>
             <button
@@ -483,9 +489,19 @@ export default function Header() {
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
+            </button>
+
+            {/* mobile / tablet search — Bata-style, left of the logo */}
+            <button
+              className="rounded-lg p-2 text-neutral-900 transition hover:bg-neutral-100 active:scale-95 lg:hidden"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              aria-haspopup="dialog"
+            >
+              <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
             </button>
 
             {/* desktop search trigger — opens dialog */}
@@ -510,32 +526,27 @@ export default function Header() {
             </button>
           </div>
 
-          {/* logo */}
-          <div className="flex shrink-0 justify-center">
+          {/* logo — absolutely centered on mobile/tablet so it can never shift; normal flow on desktop */}
+          <div className="absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center lg:inset-auto lg:left-auto lg:static lg:translate-x-0 lg:shrink-0">
             <Logo />
           </div>
 
           {/* inline nav when scrolled (desktop) */}
           {scrolled && <nav className="hidden flex-1 items-center justify-center lg:flex">{navItems(true)}</nav>}
 
-          {/* right actions: account · search · wishlist · cart */}
-          <div className={cx("flex items-center justify-end gap-0.5 sm:gap-1", scrolled ? "lg:flex-none" : "flex-1")}>
+          {/* right actions: account · wishlist · cart */}
+          <div className={cx("flex flex-1 items-center justify-end gap-0.5 sm:gap-1", scrolled && "lg:flex-none")}>
             {/* account */}
-            <Link href="#" className="rounded-full p-2 text-neutral-800 transition hover:bg-neutral-100 sm:p-2.5" aria-label="Account">
-              <IconUser className="h-5 w-5 sm:h-[21px] sm:w-[21px]" strokeWidth={1.5} />
-            </Link>
-            {/* search (mobile / tablet — opens dialog) */}
-            <button
-              className="rounded-full p-2 text-neutral-800 transition hover:bg-neutral-100 active:scale-95 sm:p-2.5 lg:hidden"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              aria-haspopup="dialog"
+            <Link
+              href={user ? "/account" : "/login"}
+              className="rounded-full p-2 text-neutral-900 transition hover:bg-neutral-100 sm:p-2.5"
+              aria-label={user ? "My Account" : "Sign In"}
             >
-              <IconSearch className="h-5 w-5 sm:h-[21px] sm:w-[21px]" strokeWidth={1.7} />
-            </button>
-            {/* wishlist */}
-            <Link href="/wishlist" className="relative rounded-full p-2 text-neutral-800 transition hover:bg-neutral-100 sm:p-2.5" aria-label="My Wishlists">
-              <IconHeart className="h-5 w-5 sm:h-[21px] sm:w-[21px]" strokeWidth={1.5} />
+              <IconUser className="h-[22px] w-[22px]" strokeWidth={2} />
+            </Link>
+            {/* wishlist — desktop only (hidden on mobile, Bata-style) */}
+            <Link href="/wishlist" className="relative hidden rounded-full p-2 text-neutral-900 transition hover:bg-neutral-100 sm:p-2.5 lg:flex" aria-label="My Wishlists">
+              <IconHeart className="h-[22px] w-[22px]" strokeWidth={2} />
               {wish.length > 0 && (
                 <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1">
                   {wish.length}
@@ -543,8 +554,8 @@ export default function Header() {
               )}
             </Link>
             {/* cart */}
-            <Link href="/cart" className="relative rounded-full p-2 text-neutral-800 transition hover:bg-neutral-100 sm:p-2.5" aria-label="Cart">
-              <IconCart className="h-5 w-5 sm:h-[21px] sm:w-[21px]" strokeWidth={1.5} />
+            <Link href="/cart" className="relative rounded-full p-2 text-neutral-900 transition hover:bg-neutral-100 sm:p-2.5" aria-label="Cart">
+              <IconCart className="h-[22px] w-[22px]" strokeWidth={2} />
               {count > 0 && (
                 <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-700 px-1 text-[9px] font-bold text-white sm:right-1 sm:top-1">
                   {count}
@@ -603,15 +614,22 @@ export default function Header() {
 
           <nav className="flex-1 overflow-y-auto px-3 py-3">
             <MobileSection title="Shop" items={[
-              { label: "Men", bn: "পুরুষ", href: "/shop/men" },
-              { label: "Women", bn: "মহিলা", href: "/shop/women" },
-              { label: "Kids' Boys", bn: "ছেলে", href: "/shop/boys" },
-              { label: "Kids' Girls", bn: "মেয়ে", href: "/shop/girls" },
-              { label: "All Shoes", bn: "সব জুতো", href: "/shop" },
-              { label: "Sale", bn: "সেল", href: "/shop?sale=1", accent: true },
+              { label: "Men", href: "/shop/men" },
+              { label: "Women", href: "/shop/women" },
+              { label: "Kids' Boys", href: "/shop/boys" },
+              { label: "Kids' Girls", href: "/shop/girls" },
+              { label: "All Shoes", href: "/shop" },
+              { label: "Sale", href: "/shop?sale=1", accent: true },
             ]} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
 
             <MobileSection title="Brands" items={BRANDS.map((b) => ({ label: b.name, href: `/shop?brand=${b.name}` }))} pathname={pathname} onNavigate={() => setMobileOpen(false)} small />
+
+            <MobileSection title="My Account" items={[
+              { label: user ? "My Dashboard" : "Sign In", href: user ? "/account" : "/login", accent: !user },
+              ...(user ? [{ label: "My Profile", href: "/account/profile" }] : []),
+              { label: "My Wishlist", href: "/wishlist" },
+              { label: "Create Account", href: "/register", accent: !user },
+            ]} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
           </nav>
 
           {/* club card */}
@@ -620,9 +638,13 @@ export default function Header() {
             <p className="mt-1 text-sm font-semibold leading-snug text-white">
               Earn points on every purchase & unlock member prices
             </p>
-            <button className="mt-3 w-full rounded-full bg-white py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-900 transition hover:bg-neutral-100">
+            <Link
+              href="/register"
+              onClick={() => setMobileOpen(false)}
+              className="mt-3 block w-full rounded-full bg-white py-2.5 text-center text-xs font-bold uppercase tracking-wider text-neutral-900 transition hover:bg-neutral-100"
+            >
               Join Free
-            </button>
+            </Link>
           </div>
 
           <div className="space-y-2 border-t border-neutral-100 px-5 py-4 text-[13px] text-neutral-600">
@@ -656,7 +678,6 @@ function MobileSection({ title, items, pathname, onNavigate, small, accent, }) {
             >
               <span className={cx("font-semibold", small ? "text-[13.5px]" : "text-[15px]", item.accent ? "text-red-700" : "text-neutral-900")}>
                 {item.label}
-                {item.bn && <span className="ml-2 text-[11px] font-normal text-neutral-400">{item.bn}</span>}
               </span>
               <IconChevron className="h-3.5 w-3.5 -rotate-90 text-neutral-300" />
             </Link>

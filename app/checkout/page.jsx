@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
+import { useAuth } from "@/lib/auth";
 import { tk } from "@/lib/format";
 import { IconShield } from "@/components/Icons";
 
@@ -15,6 +16,7 @@ const PAYMENTS = [
 
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart, ready } = useCart();
+  const { saveOrder } = useAuth();
   const [payment, setPayment] = useState("cod");
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState(null);
@@ -75,11 +77,34 @@ export default function CheckoutPage() {
     if (Object.keys(errs).length) return;
 
     setPlacing(true);
+    const orderNo = "JG" + Date.now().toString().slice(-8);
+    saveOrder({
+      orderNo,
+      items: cart.map((x) => ({
+        name: x.name,
+        brand: x.brand,
+        image: x.image,
+        size: x.size,
+        color: x.color,
+        qty: x.qty,
+        price: x.price,
+      })),
+      subtotal,
+      shipping,
+      total,
+      payment: PAYMENTS.find((p) => p.id === payment).label,
+      name: form.name,
+      phone: form.phone,
+      address: form.address,
+      city: form.city,
+      placedAt: new Date().toISOString(),
+      status: "Confirmed",
+    });
     setTimeout(() => {
       setDone({
         ...form,
         total,
-        orderNo: "JG" + Date.now().toString().slice(-8),
+        orderNo,
         payment: PAYMENTS.find((p) => p.id === payment).label,
       });
       clearCart();
