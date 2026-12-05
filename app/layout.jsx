@@ -1,0 +1,30 @@
+import "./globals.css";
+import { CartProvider } from "@/lib/cart";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+
+export const metadata = {
+  title: "J.XSHOES — Shoes for Everyone | Men, Women & Kids",
+  description:
+    "Demo e-commerce store for footwear — men's, women's, boys' & girls' shoes. Sample products for client presentation.",
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen">
+        <CartProvider>
+          <Header />
+          <main className="min-h-[60vh]">{children}</main>
+          <Footer />
+        </CartProvider>
+      </body>
+    </html>
+  );
+}

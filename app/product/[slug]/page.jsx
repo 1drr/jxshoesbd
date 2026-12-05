@@ -1,0 +1,36 @@
+import { notFound } from "next/navigation";
+import ProductDetail from "@/components/ProductDetail";
+import ProductCard from "@/components/ProductCard";
+import { getProduct, getRelated, PRODUCTS } from "@/data/products";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  // pre-render every product page for static hosting (Cloudflare Pages)
+  return PRODUCTS.map((p) => ({ slug: p.slug }));
+}
+
+export default async function ProductPage({ params }) {
+  const { slug } = await params;
+  const product = getProduct(slug);
+  if (!product) notFound();
+  const related = getRelated(product);
+
+  return (
+    <div className="pb-6">
+      <ProductDetail product={product} />
+      {related.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-8">
+          <h2 className="mb-5 text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
+            You May Also Like
+          </h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
