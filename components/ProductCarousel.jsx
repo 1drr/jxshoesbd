@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import ProductCard from "./ProductCard";
 import { cx } from "@/lib/format";
-import { PRODUCTS } from "@/data/products";
+import { useCatalog } from "@/lib/catalog";
 import { IconArrowRight } from "./Icons";
 
 const TABS = [
@@ -16,11 +16,12 @@ const TABS = [
 export default function ProductCarousel() {
   const [tab, setTab] = useState("best");
   const scroller = useRef(null);
+  const { products: all } = useCatalog();
 
   const products = (() => {
-    if (tab === "best") return PRODUCTS.filter((p) => p.badge === "best-seller");
-    if (tab === "featured") return PRODUCTS.filter((p) => p.rating >= 4.5).slice(0, 10);
-    return PRODUCTS.filter((p) => p.oldPrice);
+    if (tab === "best") return all.filter((p) => p.badge === "best-seller");
+    if (tab === "featured") return all.filter((p) => p.rating >= 4.5).slice(0, 10);
+    return all.filter((p) => p.oldPrice);
   })();
 
   function scrollBy(dir) {

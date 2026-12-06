@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PRODUCTS, BRANDS, CATEGORY_META, discountPct } from "@/data/products";
+import { BRANDS, CATEGORY_META, discountPct } from "@/data/products";
+import { useCatalog } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
 import { cx } from "@/lib/format";
 
@@ -46,6 +47,7 @@ function Section({ title, children }) {
 
 export default function ShopClient({ categorySlug, title, bn }) {
   const params = useSearchParams();
+  const { products: PRODUCTS, categorySizes } = useCatalog();
   const [cats, setCats] = useState(categorySlug ? [categorySlug] : []);
   const [subcats, setSubcats] = useState(params.get("sub") ? [params.get("sub")] : []);
   const [brands, setBrands] = useState(params.get("brand") ? [params.get("brand")] : []);
@@ -65,8 +67,11 @@ export default function ShopClient({ categorySlug, title, bn }) {
   }
 
   const availableSizes = categorySlug
-    ? CATEGORY_META[categorySlug]?.sizes || []
-    : [...CATEGORY_META.men.sizes, ...CATEGORY_META.women.sizes];
+    ? categorySizes?.[categorySlug]?.sizes || CATEGORY_META[categorySlug]?.sizes || []
+    : [
+        ...(categorySizes?.men?.sizes || CATEGORY_META.men.sizes),
+        ...(categorySizes?.women?.sizes || CATEGORY_META.women.sizes),
+      ];
 
   const filtered = useMemo(() => {
     let list = [...PRODUCTS];
@@ -98,7 +103,7 @@ export default function ShopClient({ categorySlug, title, bn }) {
       default: list.sort((a, b) => (b.badge === "best-seller") - (a.badge === "best-seller"));
     }
     return list;
-  }, [cats, subcats, brands, bands, sizes, colors, saleOnly, sort]);
+  }, [PRODUCTS, cats, subcats, brands, bands, sizes, colors, saleOnly, sort]);
 
   const activeCount = cats.length + subcats.length + brands.length + bands.length + sizes.length + colors.length + (saleOnly ? 1 : 0);
 

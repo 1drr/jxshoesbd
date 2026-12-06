@@ -56,12 +56,12 @@ export default function CartPage() {
           <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
             {cart.map((item) => (
               <div key={`${item.slug}-${item.size}-${item.color}`} className="flex gap-4 p-4">
-                <Link href={`/product/${item.slug}`} className="shrink-0">
+                <Link href={`/product?slug=${item.slug}`} className="shrink-0">
                   <img src={item.image} alt={item.name} className="h-24 w-24 rounded-lg object-cover" />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">{item.brand}</p>
-                  <Link href={`/product/${item.slug}`} className="line-clamp-1 text-sm font-semibold text-neutral-900 hover:text-red-700">
+                  <Link href={`/product?slug=${item.slug}`} className="line-clamp-1 text-sm font-semibold text-neutral-900 hover:text-red-700">
                     {item.name}
                   </Link>
                   <p className="mt-1 text-xs text-neutral-500">

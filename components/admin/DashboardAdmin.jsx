@@ -1,0 +1,112 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, tk, STATUS_COLORS, STATUS_LABEL } from "@/lib/admin-api";
+
+function StatCard({ label, value, sub, tone = "neutral" }) {
+  const tones = {
+    neutral: "text-neutral-950",
+    red: "text-red-700",
+    green: "text-emerald-700",
+  };
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-5">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">{label}</p>
+      <p className={`mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl ${tones[tone]}`}>{value}</p>
+      {sub && <p className="mt-1 text-xs text-neutral-400">{sub}</p>}
+    </div>
+  );
+}
+
+export default function DashboardAdmin({ goTo }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("/api/stats").then(setData).catch((e) => setError(e.message));
+  }, []);
+
+  if (error) return <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
+  if (!data) return <div className="h-24 animate-pulse rounded-xl bg-neutral-200" />;
+
+  const { stats, recent } = data;
+  const maxDay = Math.max(1, ...(stats.last7 || []).map((d) => d.amt));
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+        <StatCard label="Active products" value={stats.products} />
+        <StatCard label="Total orders" value={stats.orders} sub={`${stats.pending || 0} pending`} />
+        <StatCard label="Revenue" value={tk(stats.revenue)} tone="green" sub="Excludes cancelled orders" />
+        <StatCard label="Needs action" value={stats.pending || 0} tone="red" sub="Pending orders" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        {/* last 7 days chart */}
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-3">
+          <p className="text-sm font-extrabold text-neutral-950">Orders — last 7 days</p>
+          <div className="mt-4 flex h-36 items-end gap-2">
+            {(stats.last7?.length ? stats.last7 : []).map((d) => (
+              <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
+                <div className="flex w-full flex-1 items-end">
+                  <div
+                    className="w-full rounded-t-md bg-red-700/80 transition-all"
+                    style={{ height: `${Math.max(6, (d.amt / maxDay) * 100)}%` }}
+                    title={`${d.n} orders · ${tk(d.amt)}`}
+                  />
+                </div>
+                <span className="text-[10px] text-neutral-400">{d.day?.slice(5)}</span>
+              </div>
+            ))}
+            {!stats.last7?.length && <p className="text-sm text-neutral-400">No orders yet — charts appear after the first order.</p>}
+          </div>
+        </div>
+
+        {/* status breakdown */}
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-2">
+          <p className="text-sm font-extrabold text-neutral-950">Orders by status</p>
+          <div className="mt-4 space-y-2.5">
+            {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
+              <div key={s} className="flex items-center justify-between">
+                <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_COLORS[s]}`}>{STATUS_LABEL[s]}</span>
+                <span className="text-sm font-extrabold text-neutral-950">{stats.byStatus?.[s] || 0}</span>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => goTo("orders")} className="mt-5 w-full rounded-full bg-neutral-950 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-700">
+            Manage orders
+          </button>
+        </div>
+      </div>
+
+      {/* recent orders */}
+      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+        <div className="flex items-center justify-between px-5 py-4">
+          <p className="text-sm font-extrabold text-neutral-950">Recent orders</p>
+          <button onClick={() => goTo("orders")} className="text-xs font-bold text-red-700 hover:underline">View all</button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="bg-neutral-50 text-left text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+              <tr><th className="px-5 py-2.5">Order</th><th className="px-5 py-2.5">Customer</th><th className="px-5 py-2.5">Total</th><th className="px-5 py-2.5">Status</th><th className="px-5 py-2.5">Date</th></tr>
+            </thead>
+            <tbody>
+              {(recent || []).map((o) => (
+                <tr key={o.id} className="border-t border-neutral-100">
+                  <td className="px-5 py-3 font-bold text-neutral-900">{o.order_no}</td>
+                  <td className="px-5 py-3 text-neutral-600">{o.customer_name}</td>
+                  <td className="px-5 py-3 font-semibold text-neutral-900">{tk(o.total)}</td>
+                  <td className="px-5 py-3"><span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_COLORS[o.status]}`}>{STATUS_LABEL[o.status]}</span></td>
+                  <td className="px-5 py-3 text-neutral-400">{String(o.created_at).slice(0, 16).replace("T", " ")}</td>
+                </tr>
+              ))}
+              {!recent?.length && (
+                <tr><td colSpan="5" className="px-5 py-8 text-center text-sm text-neutral-400">No orders yet. Orders placed on the storefront appear here instantly.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

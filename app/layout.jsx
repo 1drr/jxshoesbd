@@ -1,5 +1,6 @@
 import "./globals.css";
 import { CartProvider } from "@/lib/cart";
+import { CatalogProvider } from "@/lib/catalog";
 import { AuthProvider } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -22,9 +23,11 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen">
         <AuthProvider>
           <CartProvider>
-            <Header />
-            <main className="min-h-[60vh]">{children}</main>
-            <Footer />
+            <CatalogProvider>
+              <Header />
+              <main className="min-h-[60vh]">{children}</main>
+              <Footer />
+            </CatalogProvider>
           </CartProvider>
         </AuthProvider>
       </body>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/catalog";
 import { tk } from "@/lib/format";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCTS } from "@/data/products";
 import { IconArrowRight } from "@/components/Icons";
 
 export default function WishlistPage() {
   const { wish, ready } = useCart();
+  const { products: PRODUCTS } = useCatalog();
 
   if (!ready) return null;
 

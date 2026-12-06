@@ -2,22 +2,23 @@
 
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { PRODUCTS } from "@/data/products";
+import { useCatalog } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
 
 function SearchInner() {
   const params = useSearchParams();
+  const { products: PRODUCTS } = useCatalog();
   const q = (params.get("q") || "").toLowerCase().trim();
 
   const results = useMemo(() => {
     if (!q) return [];
     return PRODUCTS.filter((p) =>
-      [p.name, p.brand, p.category, p.subcategory, ...p.colors.map((c) => c.name)]
+      [p.name, p.brand, p.category, p.subcategory, ...(p.colors || []).map((c) => c.name)]
         .join(" ")
         .toLowerCase()
         .includes(q)
     );
-  }, [q]);
+  }, [PRODUCTS, q]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">

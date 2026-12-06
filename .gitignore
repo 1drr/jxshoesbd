@@ -16,3 +16,5 @@ nohup.out
 
 # os
 .DS_Store
+.wrangler
+.dev.vars

@@ -30,8 +30,8 @@ export default function ProductCard({ product }) {
       brand: product.brand,
       price: product.price,
       image: product.images[0],
-      size: product.sizes[Math.floor(product.sizes.length / 2)],
-      color: product.colors[0].name,
+      size: product.sizes?.length ? product.sizes[Math.floor(product.sizes.length / 2)] : "",
+      color: product.colors?.[0]?.name || "",
       qty: 1,
     });
   }
@@ -43,7 +43,7 @@ export default function ProductCard({ product }) {
       onMouseLeave={() => setHover(false)}
     >
       <Link
-        href={`/product/${product.slug}`}
+        href={`/product?slug=${product.slug}`}
         className="relative block overflow-hidden rounded-lg bg-neutral-100 transition-colors duration-300 group-hover:bg-neutral-200/80"
       >
         <img
@@ -100,7 +100,7 @@ export default function ProductCard({ product }) {
       <div className="flex flex-1 flex-col px-0.5 pb-1 pt-3">
         <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{product.brand}</p>
         <Link
-          href={`/product/${product.slug}`}
+          href={`/product?slug=${product.slug}`}
           className="mt-1 line-clamp-2 text-[13px] font-semibold uppercase leading-snug tracking-wide text-neutral-900 hover:text-red-700"
         >
           {product.name}

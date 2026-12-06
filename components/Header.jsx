@@ -7,7 +7,8 @@ import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { cx, tk } from "@/lib/format";
 import { IconCart, IconHeart, IconUser, IconSearch, IconChevron, IconLocation, IconPhone, IconClock, IconTrending, IconX } from "./Icons";
-import { PRODUCTS, BRANDS, CATEGORY_META } from "@/data/products";
+import { BRANDS, CATEGORY_META } from "@/data/products";
+import { useCatalog } from "@/lib/catalog";
 
 /* ── mega menu data (mirrors real catalog) ── */
 const NAV_ITEMS = [
@@ -37,8 +38,8 @@ const PRICE_LABEL = {
   "o5k": "Above Tk 5,000",
 };
 
-const imgFor = (category, subcategory) => {
-  const p = PRODUCTS.find((x) => x.category === category && x.subcategory === subcategory);
+const imgFor = (products, category, subcategory) => {
+  const p = products.find((x) => x.category === category && x.subcategory === subcategory);
   return p ? p.images[0] : null;
 };
 
@@ -68,6 +69,7 @@ export function Logo({ light, className, src }) {
 
 function SearchDialog({ open, onClose }) {
   const router = useRouter();
+  const { products } = useCatalog();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState([]);
   const inputRef = useRef(null);
@@ -84,7 +86,7 @@ function SearchDialog({ open, onClose }) {
   const matches = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (term.length < 2) return { rows: [], total: 0 };
-    const hit = PRODUCTS.filter((p) =>
+    const hit = products.filter((p) =>
       [p.name, p.brand, p.subcategory, p.category, (p.colors || []).map((c) => c.name).join(" ")]
         .some((v) => String(v).toLowerCase().includes(term))
     );
@@ -199,7 +201,7 @@ function SearchDialog({ open, onClose }) {
                   {matches.rows.map((p) => (
                     <li key={p.id}>
                       <Link
-                        href={`/product/${p.slug}`}
+                        href={`/product?slug=${p.slug}`}
                         onClick={() => { pushRecent(q); onClose(); }}
                         className="flex items-center gap-4 rounded-xl px-2 py-2.5 transition hover:bg-neutral-50"
                       >
@@ -232,7 +234,7 @@ function SearchDialog({ open, onClose }) {
           <div className="hidden items-center gap-4 border-t border-neutral-100 bg-neutral-50/70 px-5 py-2.5 text-[11px] font-medium text-neutral-400 sm:flex">
             <span><kbd className="rounded border border-neutral-200 bg-white px-1 py-0.5 font-semibold">↵</kbd> to search</span>
             <span><kbd className="rounded border border-neutral-200 bg-white px-1 py-0.5 font-semibold">Esc</kbd> to close</span>
-            <span className="ml-auto">Searching {PRODUCTS.length}+ styles</span>
+            <span className="ml-auto">Searching {products.length}+ styles</span>
           </div>
         </div>
       </div>
@@ -275,16 +277,18 @@ function FeatureCard({ img, label, href }) {
 }
 
 function MegaPanel({ item, pathname }) {
+  const { products, categorySizes } = useCatalog();
+  const sizesFor = (cat) => categorySizes?.[cat]?.sizes || CATEGORY_META[cat]?.sizes || [];
   const qs = (k, v) => `?${k}=${encodeURIComponent(v)}`;
 
   if (item.key === "men" || item.key === "women") {
     const cat = item.key;
-    const sizes = CATEGORY_META[cat].sizes;
+    const sizes = sizesFor(cat);
     const subs = SUBCATS[cat];
     return (
       <div className="grid grid-cols-12 gap-6 px-8 py-8">
         <div className="col-span-2"><MegaCol title="All Shoes">{subs.map((s) => <MegaLink key={s} href={`/shop/${cat}${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
-        <div className="col-span-2"><MegaCol title="Brands">{BRANDS.filter((b) => PRODUCTS.some((p) => p.brand === b.name && p.category === cat)).map((b) => <MegaLink key={b.slug} href={`/shop${qs("brand", b.name)}`}>{b.name}</MegaLink>)}</MegaCol></div>
+        <div className="col-span-2"><MegaCol title="Brands">{BRANDS.filter((b) => products.some((p) => p.brand === b.name && p.category === cat)).map((b) => <MegaLink key={b.slug} href={`/shop${qs("brand", b.name)}`}>{b.name}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2">
           <MegaCol title="By Color">
             {MEGA_COLORS.map((c) => (
@@ -310,8 +314,8 @@ function MegaPanel({ item, pathname }) {
           </MegaCol>
         </div>
         <div className="col-span-2 grid grid-cols-1 content-start gap-4">
-          <FeatureCard img={imgFor(cat, subs[0])} label={subs[0]} href={`/shop/${cat}${qs("sub", subs[0])}`} />
-          <FeatureCard img={imgFor(cat, subs[1])} label={subs[1]} href={`/shop/${cat}${qs("sub", subs[1])}`} />
+          <FeatureCard img={imgFor(products, cat, subs[0])} label={subs[0]} href={`/shop/${cat}${qs("sub", subs[0])}`} />
+          <FeatureCard img={imgFor(products, cat, subs[1])} label={subs[1]} href={`/shop/${cat}${qs("sub", subs[1])}`} />
         </div>
       </div>
     );
@@ -326,7 +330,7 @@ function MegaPanel({ item, pathname }) {
         <div className="col-span-2">
           <MegaCol title="By Size">
             <div className="flex flex-wrap gap-2 pt-1">
-              {[1, 2, 3, 4, 5, 9, 10, 11, 12, 13].map((s) => (
+              {sizesFor("boys").map((s) => (
                 <Link key={s} href={`/shop${qs("size", s)}`} className="flex h-10 w-11 items-center justify-center rounded-md border border-neutral-300 text-sm font-semibold text-neutral-700 transition hover:border-red-700 hover:text-red-700">
                   {s}
                 </Link>
@@ -335,8 +339,8 @@ function MegaPanel({ item, pathname }) {
           </MegaCol>
         </div>
         <div className="col-span-4 grid grid-cols-2 content-start gap-4">
-          <FeatureCard img={imgFor("boys", "School Shoes")} label="School Shoes" href={`/shop/boys${qs("sub", "School Shoes")}`} />
-          <FeatureCard img={imgFor("girls", "Sneakers")} label="Girls' Sneakers" href={`/shop/girls${qs("sub", "Sneakers")}`} />
+          <FeatureCard img={imgFor(products, "boys", "School Shoes")} label="School Shoes" href={`/shop/boys${qs("sub", "School Shoes")}`} />
+          <FeatureCard img={imgFor(products, "girls", "Sneakers")} label="Girls' Sneakers" href={`/shop/girls${qs("sub", "Sneakers")}`} />
         </div>
       </div>
     );
@@ -354,8 +358,8 @@ function MegaPanel({ item, pathname }) {
         ))}
       </div>
       <div className="col-span-4 grid grid-cols-2 content-start gap-4">
-        <FeatureCard img={imgFor("men", "Casual Shoes")} label="UrbanAce" href="/shop?brand=UrbanAce" />
-        <FeatureCard img={imgFor("women", "Heels")} label="Velora" href="/shop?brand=Velora" />
+        <FeatureCard img={imgFor(products, "men", "Casual Shoes")} label="UrbanAce" href="/shop?brand=UrbanAce" />
+        <FeatureCard img={imgFor(products, "women", "Heels")} label="Velora" href="/shop?brand=Velora" />
       </div>
     </div>
   );
@@ -423,6 +427,10 @@ export default function Header() {
   }
 
   const hovered = NAV_ITEMS.find((n) => n.key === openMenu);
+
+  // admin area renders without the storefront chrome
+  if (pathname?.startsWith("/admin")) return null;
+
 
   const navItems = (compact) =>
     NAV_ITEMS.map((item) => {

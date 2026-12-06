@@ -1,0 +1,12 @@
+name = "jxshoesbd"
+pages_build_output_dir = "out"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jxshoes-db"
+database_id = "a4c6f4db-1917-43f5-bab5-b0cc3d910807"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "jxshoes-assets"

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "./Header";
 
 const COLS = [
@@ -47,6 +50,9 @@ function SocialCircle({ children, label }) {
 }
 
 export default function Footer() {
+  const pathname = usePathname();
+  // admin area renders without the storefront chrome
+  if (pathname?.startsWith("/admin")) return null;
   return (
     <footer className="bg-neutral-950 text-neutral-300">
       {/* ── J.X Club banner ── */}
@@ -102,6 +108,7 @@ export default function Footer() {
               Call us at: <a href="tel:09612345678" className="font-semibold text-neutral-200 hover:text-white">09612-345678</a> (9am–8pm)<br />
               Email: <a href="mailto:care@jxshoes.com" className="font-semibold text-neutral-200 hover:text-white">care@jxshoes.com</a>
             </p>
+            <p><Link href="/admin" className="text-xs font-semibold text-neutral-500 underline underline-offset-2 transition hover:text-neutral-300">Store Admin Panel</Link></p>
           </div>
           <div className="mt-5 flex gap-3">
             <SocialCircle label="Facebook">

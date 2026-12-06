@@ -47,7 +47,7 @@ export default function CheckoutPage() {
           <p className="flex justify-between py-1"><span className="text-neutral-500">Payment</span><span className="font-bold">{done.payment}</span></p>
           <p className="flex justify-between py-1"><span className="text-neutral-500">Delivery Time</span><span className="font-bold">2–4 days</span></p>
         </div>
-        <p className="mt-4 text-xs text-neutral-400">This is a demo checkout — no real payment was processed.</p>
+        <p className="mt-4 text-xs text-neutral-400">{done.real ? "Your order is saved in the store system — the shop team will contact you shortly." : "This is a demo checkout — no real payment was processed."}</p>
         <Link href="/shop" className="mt-6 inline-block rounded-full bg-red-700 px-6 py-3 text-sm font-bold text-white hover:bg-red-800">
           Continue Shopping
         </Link>
@@ -67,7 +67,7 @@ export default function CheckoutPage() {
     );
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const errs = {};
     if (!form.name.trim()) errs.name = "Name is required";
@@ -77,39 +77,48 @@ export default function CheckoutPage() {
     if (Object.keys(errs).length) return;
 
     setPlacing(true);
-    const orderNo = "JG" + Date.now().toString().slice(-8);
-    saveOrder({
-      orderNo,
-      items: cart.map((x) => ({
-        name: x.name,
-        brand: x.brand,
-        image: x.image,
-        size: x.size,
-        color: x.color,
-        qty: x.qty,
-        price: x.price,
-      })),
-      subtotal,
-      shipping,
-      total,
-      payment: PAYMENTS.find((p) => p.id === payment).label,
-      name: form.name,
-      phone: form.phone,
-      address: form.address,
-      city: form.city,
-      placedAt: new Date().toISOString(),
-      status: "Confirmed",
-    });
-    setTimeout(() => {
-      setDone({
-        ...form,
-        total,
-        orderNo,
-        payment: PAYMENTS.find((p) => p.id === payment).label,
+    const label = PAYMENTS.find((p) => p.id === payment).label;
+    const items = cart.map((x) => ({
+      slug: x.slug, name: x.name, brand: x.brand, image: x.image,
+      size: x.size, color: x.color, qty: x.qty, price: x.price,
+    }));
+    const localOrder = { orderNo: "JG" + Date.now().toString().slice(-8), items, subtotal, shipping, total, payment: label };
+
+    // try the live order API (admin backend); fall back to demo mode if unavailable
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: { name: form.name.trim(), phone: form.phone.trim(), address: form.address.trim(), city: form.city, note: "" },
+          payment,
+          items,
+        }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "Order failed");
+      saveOrder({ ...localOrder, orderNo: data.orderNo, total: data.total, subtotal: data.subtotal, shipping: data.shipping, placedAt: new Date().toISOString(), status: "Pending" });
+      setDone({ ...form, total: data.total, orderNo: data.orderNo, payment: label, real: true });
       clearCart();
       setPlacing(false);
-    }, 1200);
+      return;
+    } catch (apiErr) {
+      const msg = String(apiErr?.message || "");
+      // validation/business errors are shown; backend unavailable → demo fallback below
+      if (msg && !/not available in demo mode|Failed to fetch|NetworkError|Unexpected token/i.test(msg)) {
+        setErrors({ form: msg });
+        setPlacing(false);
+        return;
+      }
+    }
+
+    // demo fallback (no backend)
+    saveOrder({ ...localOrder, placedAt: new Date().toISOString(), status: "Confirmed" });
+    setTimeout(() => {
+      setDone({ ...form, total, orderNo: localOrder.orderNo, payment: label, real: false });
+      clearCart();
+      setPlacing(false);
+    }, 600);
   }
 
   const inputCls =
@@ -119,7 +128,7 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-7xl px-4 py-8">
       <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Checkout</h1>
       <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-        <IconShield className="h-3.5 w-3.5 text-emerald-600" /> Demo checkout — for client presentation only
+        <IconShield className="h-3.5 w-3.5 text-emerald-600" /> Your order reaches our store team instantly
       </p>
 
       <form onSubmit={submit} className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -159,6 +168,16 @@ export default function CheckoutPage() {
                     <option key={c}>{c}</option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-neutral-700">Email (optional)</label>
+                <input
+                  className={inputCls}
+                  placeholder="you@example.com"
+                  type="email"
+                  value={form.email || ""}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-bold text-neutral-700">Full Address *</label>
@@ -201,6 +220,7 @@ export default function CheckoutPage() {
             </div>
           </section>
         </div>
+        {errors.form && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{errors.form}</p>}
 
         {/* summary */}
         <aside className="h-fit self-start rounded-xl border border-neutral-200 bg-white p-5 lg:sticky lg:top-40">
