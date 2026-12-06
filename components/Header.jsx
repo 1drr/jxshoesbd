@@ -460,7 +460,7 @@ export default function Header() {
       <div className={cx("hidden bg-[#ec1e24] text-white md:block", scrolled && "lg:hidden")}>
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 text-[11px] font-medium tracking-[0.06em]">
             <div className="flex items-center gap-5">
-              <Link href="#" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
+              <Link href="/about" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
                 <IconLocation className="h-3.5 w-3.5" /> Find A Store
               </Link>
               <Link href="/account" className="hidden items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white lg:flex">
