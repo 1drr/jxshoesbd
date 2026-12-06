@@ -44,6 +44,53 @@ body {
   animation: fade-up 0.5s ease-out both;
 }
 
+/* ── hero stage ───────────────────────────────────────────────
+   Desktop (md+) stage height: fluid between 460px and 600px, following the
+   viewport width so the two-column composition scales without dead space.
+   Short landscape screens (phones in landscape hitting the md layout):
+   compress to the viewport so the trust strip stays reachable. */
+.hero-stage {
+  height: clamp(460px, 46vw, 600px);
+}
+
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 560px) {
+  /* short landscape phones: fit the whole pitch (chip → CTAs) between the
+     sticky header (~96px) and the fold; compress type instead of clipping */
+  .hero-stage {
+    height: calc(100svh - 96px);
+    min-height: 280px;
+  }
+  .hero-stage .animate-fade-up {
+    padding-bottom: 1.5rem;
+  }
+  .hero-stage .animate-fade-up h2 {
+    margin-top: 0.6rem;
+    font-size: clamp(22px, 3.2vw, 34px);
+  }
+  .hero-stage .animate-fade-up > p + p {
+    margin-top: 0.5rem;
+    font-size: 13px;
+  }
+  .hero-stage .animate-fade-up > div {
+    margin-top: 1rem;
+  }
+  /* keep both CTAs on one row so they clear the indicator pill */
+  .hero-stage .animate-fade-up > div {
+    gap: 0.5rem;
+  }
+  .hero-stage .animate-fade-up > div a {
+    padding-inline: 1rem;
+    font-size: 11px;
+  }
+}
+
+/* hero copy entrance animation — respects reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+}
+
 /* horizontal product scroller */
 .hscroll {
   scrollbar-width: none;

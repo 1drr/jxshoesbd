@@ -1,0 +1,14 @@
+# Docs Index
+
+| Doc | What it covers |
+| --- | --- |
+| `../AGENTS.md` | Entry point, reading order, repo rules |
+| `PROJECT_OVERVIEW.md` | Product goals, users, features, business rules |
+| `ARCHITECTURE.md` | Stack, folder map, data flow, Cloudflare bindings, deploy |
+| `design/DESIGN_PHILOSOPHY.md` | Brand, visual direction, responsive & motion rules |
+| `design/sections/home-hero.md` | Home hero carousel: layout, responsive behavior, customization guide |
+| `agent/MASTER_PROMPT.md` | The binding agent charter (verbatim copy) |
+| `agent/PROJECT_STATE.md` | Current state, coverage ledger, open items |
+| `agent/WORKLOG.md` | Dated worklog, newest first |
+
+Reading order for a new agent: `AGENTS.md` → `agent/PROJECT_STATE.md` → `PROJECT_OVERVIEW.md` → `ARCHITECTURE.md` → the section/feature doc for the area you are changing.

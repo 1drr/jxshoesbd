@@ -112,6 +112,12 @@ function Chevron({ dir }) {
   );
 }
 
+/* responsive hero photo: 480w variant for phones, 864w for tablets/desktop */
+function imgSrcSet(s) {
+  return `/hero/${s.id}-480w.jpg 480w, ${s.img} 864w`;
+}
+const IMG_SIZES = "(max-width: 767px) 100vw, 50vw";
+
 function ctaClasses(s, { mobile = false } = {}) {
   const size = mobile ? "px-5 py-2.5 text-xs" : "px-6 py-3 text-[13px]";
   const base = `group/cta inline-flex items-center gap-2 rounded-full ${size} font-bold uppercase tracking-[0.08em] transition`;
@@ -136,20 +142,23 @@ function Slide({ s, active }) {
       aria-hidden={!active}
     >
       {/* ── desktop layout ── */}
-      <div className="mx-auto hidden h-[560px] max-w-[1500px] md:grid md:grid-cols-2 lg:h-[600px]">
+      <div className="hero-stage mx-auto hidden max-w-[1500px] md:grid md:grid-cols-2">
         {/* photo */}
-        <div className={cx("relative hidden overflow-hidden md:block", photoLeft ? "order-1" : "order-2")}>
+        <div className={cx("relative overflow-hidden", photoLeft ? "order-1" : "order-2")}>
           <img
             src={s.img}
+            srcSet={imgSrcSet(s)}
+            sizes={IMG_SIZES}
             alt={s.alt}
             loading={s.id === "sneakers" ? "eager" : "lazy"}
             fetchPriority={s.id === "sneakers" ? "high" : undefined}
             decoding="async"
+            draggable={false}
             className="absolute inset-0 h-full w-full object-cover"
           />
         </div>
         {/* copy */}
-        <div className={cx("hidden flex-col justify-center md:flex", photoLeft ? "order-2 pl-12 pr-10 lg:pl-20 lg:pr-16" : "order-1 pl-10 pr-12 lg:pl-16 lg:pr-20")}>
+        <div className={cx("hidden flex-col justify-center md:flex", photoLeft ? "order-2 pl-10 pr-8 lg:pl-20 lg:pr-16" : "order-1 pl-8 pr-10 lg:pl-16 lg:pr-20")}>
           <div key={`${s.id}-d`} className="animate-fade-up flex flex-col items-start">
             <p
               className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] backdrop-blur-sm"
@@ -160,7 +169,7 @@ function Slide({ s, active }) {
             </p>
             <h2
               className={cx(
-                "mt-5 whitespace-pre-line text-[44px] font-extrabold uppercase leading-[1.02] tracking-tight lg:text-[62px]",
+                "mt-5 whitespace-pre-line text-[clamp(30px,4.6vw,62px)] font-extrabold uppercase leading-[1.02] tracking-tight",
                 s.dark ? "text-neutral-950" : "text-white"
               )}
               style={s.dark ? undefined : { textShadow: "0 2px 18px rgba(0,0,0,0.22)" }}
@@ -184,14 +193,19 @@ function Slide({ s, active }) {
 
       {/* ── mobile layout ── */}
       <div className="md:hidden">
-        <div className="relative aspect-[4/3] w-full overflow-hidden">
+        {/* portrait photos keep the shoes in frame: 4:3 crop on phones with a
+            slight downward bias, shorter 16:9 bottom-biased crop in landscape */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden landscape:aspect-[16/9]">
           <img
             src={s.img}
+            srcSet={imgSrcSet(s)}
+            sizes={IMG_SIZES}
             alt={s.alt}
             loading={s.id === "sneakers" ? "eager" : "lazy"}
             fetchPriority={s.id === "sneakers" ? "high" : undefined}
             decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover object-[center_65%] landscape:object-bottom"
           />
         </div>
         <div className="px-5 pb-16 pt-7 sm:px-8">
@@ -203,7 +217,7 @@ function Slide({ s, active }) {
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
               {s.chip}
             </p>
-            <h2 className={cx("mt-3 whitespace-pre-line text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl", s.dark ? "text-neutral-950" : "text-white")}>
+            <h2 className={cx("mt-3 whitespace-pre-line text-[clamp(27px,7.4vw,36px)] font-extrabold uppercase leading-[1.05] tracking-tight", s.dark ? "text-neutral-950" : "text-white")}>
               {s.title}
             </h2>
             <p className={cx("mt-2.5 text-[13px] font-semibold leading-relaxed", s.dark ? "text-neutral-950/70" : "text-white/90")}>
@@ -253,6 +267,10 @@ export default function Hero() {
       className="relative overflow-hidden bg-neutral-100"
       aria-roledescription="carousel"
       aria-label="Featured collections"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+        if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+      }}
       onMouseEnter={() => { if (!reduced.current) setPaused(true); }}
       onMouseLeave={() => { if (!reduced.current) setPaused(false); }}
       onTouchStart={(e) => { touchX.current = e.touches?.[0]?.clientX ?? null; }}
@@ -266,7 +284,7 @@ export default function Hero() {
       <div className="group relative">
         {/* track */}
         <div
-          className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
+          className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${idx * 100}%)` }}
         >
           {SLIDES.map((s, i) => (
@@ -288,8 +306,8 @@ export default function Hero() {
           <Chevron dir="right" />
         </button>
 
-        {/* dash indicators + pause — Bata-style pill */}
-        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-white/75 px-3.5 py-2 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.4)] backdrop-blur sm:bottom-5">
+        {/* dash indicators + pause — Bata-style pill (safe-area aware) */}
+        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-white/75 px-3.5 py-2 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.4)] backdrop-blur sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {SLIDES.map((s, i) => (
             <button
               key={s.id}
@@ -317,9 +335,9 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* trust strip */}
+      {/* trust strip — tidy 1-col list on phones, 2-col grid on tablets, spread row on desktop */}
       <div className="border-t border-neutral-950/10 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-center gap-x-7 gap-y-2 px-4 py-3.5 sm:justify-between sm:px-6 lg:px-10">
+        <div className="mx-auto grid max-w-[1400px] grid-cols-1 justify-items-start gap-x-6 gap-y-2.5 px-5 py-4 sm:grid-cols-2 sm:px-6 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-7 lg:gap-y-2 lg:px-10 lg:py-3.5">
           {TRUST.map((t) => (
             <span key={t.label} className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-600">
               <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-700" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

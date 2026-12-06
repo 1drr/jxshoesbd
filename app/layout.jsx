@@ -12,6 +12,15 @@ export const metadata = {
   icons: { icon: "/favicon.png" },
 };
 
+/* viewport-fit=cover exposes safe-area insets for notched phones; the hero
+   uses env(safe-area-inset-bottom) so carousel controls clear the home bar */
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">

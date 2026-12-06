@@ -30,14 +30,14 @@ export default function ProductCarousel() {
 
   return (
     <section className="mx-auto max-w-[1400px] px-4 pt-14 sm:px-6">
-      <div className="flex items-end justify-between gap-4">
-        <div className="flex items-end gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex items-end gap-4 sm:gap-6">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               className={cx(
-                "relative pb-1.5 text-lg font-bold tracking-tight transition sm:text-[22px]",
+                "relative pb-1.5 text-base font-bold tracking-tight transition sm:text-lg lg:text-[22px]",
                 tab === t.id ? "text-neutral-950" : "text-neutral-400 hover:text-neutral-600"
               )}
             >
