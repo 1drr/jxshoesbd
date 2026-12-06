@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/admin-api";
 import DashboardAdmin from "./DashboardAdmin";
 import ProductsAdmin from "./ProductsAdmin";
+import ProductNewAdmin from "./ProductNewAdmin";
 import OrdersAdmin from "./OrdersAdmin";
 import CustomersAdmin from "./CustomersAdmin";
 import SettingsAdmin from "./SettingsAdmin";
@@ -11,10 +12,15 @@ import SettingsAdmin from "./SettingsAdmin";
 const NAV = [
   { key: "dashboard", label: "Dashboard", icon: "M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6V11h-6v9Zm0-16v4h6V4h-6Z" },
   { key: "products", label: "Products", icon: "M20 7 12 3 4 7v10l8 4 8-4V7Zm-8 0L5.5 5.7M12 12v9" },
+  { key: "new-product", label: "Add Product", icon: "M13 5v6h6v2h-6v6h-2v-6H5v-2h6V5h2Z" },
   { key: "orders", label: "Orders", icon: "M6 6h15l-2 9H8L6 3H3m5 18a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm9 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z" },
   { key: "customers", label: "Customers", icon: "M17 20h4v-1a3 3 0 0 0-3-3m-9 4H5v-1a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1H8Zm2-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" },
   { key: "settings", label: "Settings", icon: "M10.3 4.3a1.7 1.7 0 0 1 3.4 0l.1 1a1.7 1.7 0 0 0 2.4 1.4l.9-.4a1.7 1.7 0 0 1 2.4 2.4l-.4.9a1.7 1.7 0 0 0 1.4 2.4l1 .1a1.7 1.7 0 0 1 0 3.4l-1 .1a1.7 1.7 0 0 0-1.4 2.4l.4.9a1.7 1.7 0 0 1-2.4 2.4l-.9-.4a1.7 1.7 0 0 0-2.4 1.4l-.1 1a1.7 1.7 0 0 1-3.4 0l-.1-1a1.7 1.7 0 0 0-2.4-1.4l-.9.4a1.7 1.7 0 0 1-2.4-2.4l.4-.9a1.7 1.7 0 0 0-1.4-2.4l-1-.1a1.7 1.7 0 0 1 0-3.4l1-.1a1.7 1.7 0 0 0 1.4-2.4l-.4-.9a1.7 1.7 0 0 1 2.4-2.4l.9.4a1.7 1.7 0 0 0 2.4-1.4l.1-1ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" },
 ];
+
+/* section key <-> admin URL */
+const PATH_FOR = { "new-product": "/admin/new-product" };
+const SECTION_FOR = { "/admin/new-product": "new-product" };
 
 function Login({ onDone }) {
   const [pw, setPw] = useState("");
@@ -62,18 +68,29 @@ function Login({ onDone }) {
   );
 }
 
-export default function AdminApp() {
+export default function AdminApp({ initialSection }) {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [section, setSection] = useState("dashboard");
+  const [section, setSection] = useState(initialSection || "dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    /* deep-link support: /admin/new-product opens the Add Product page directly */
+    if (!initialSection) {
+      const sec = SECTION_FOR[window.location.pathname];
+      if (sec) setSection(sec);
+    }
     api("/api/auth/me")
       .then(() => setUser({ name: "Admin" }))
       .catch(() => setUser(null))
       .finally(() => setChecking(false));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function changeSection(key) {
+    setSection(key);
+    setMenuOpen(false);
+    try { window.history.pushState({}, "", PATH_FOR[key] || "/admin"); } catch { /* ignore */ }
+  }
 
   async function logout() {
     try { await api("/api/auth/logout", { method: "POST", body: JSON.stringify({}) }); } catch { /* ignore */ }
@@ -106,7 +123,7 @@ export default function AdminApp() {
           {NAV.map((n) => (
             <button
               key={n.key}
-              onClick={() => { setSection(n.key); setMenuOpen(false); }}
+              onClick={() => changeSection(n.key)}
               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
                 section === n.key ? "bg-red-700/15 text-red-400" : "text-neutral-400 hover:bg-white/5 hover:text-white"
               }`}
@@ -138,14 +155,15 @@ export default function AdminApp() {
           <button className="rounded-lg p-2 text-neutral-700 hover:bg-neutral-100 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open admin menu">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
-          <h2 className="text-lg font-extrabold tracking-tight text-neutral-950">{current?.label}</h2>
+          <h2 className="text-lg font-extrabold tracking-tight text-neutral-950">{section === "new-product" ? "Add New Product" : current?.label}</h2>
           <span className="ml-auto hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live store data
           </span>
         </header>
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
-          {section === "dashboard" && <DashboardAdmin goTo={setSection} />}
-          {section === "products" && <ProductsAdmin />}
+          {section === "dashboard" && <DashboardAdmin goTo={changeSection} />}
+          {section === "products" && <ProductsAdmin goTo={changeSection} />}
+          {section === "new-product" && <ProductNewAdmin goTo={changeSection} />}
           {section === "orders" && <OrdersAdmin />}
           {section === "customers" && <CustomersAdmin />}
           {section === "settings" && <SettingsAdmin />}

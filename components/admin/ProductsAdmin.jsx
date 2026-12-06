@@ -2,38 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadImages, tk } from "@/lib/admin-api";
-
-const BRANDS = ["UrbanAce", "RegalStep", "StepMax", "CloudWalk", "Velora", "TinyToes"];
-const CATEGORIES = {
-  men: ["Formal Shoes", "Casual Shoes", "Sports Shoes", "Sandals", "Loafers", "Boots"],
-  women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes", "Flats"],
-  boys: ["School Shoes", "Sneakers", "Casual Shoes", "Sports Shoes"],
-  girls: ["School Shoes", "Sandals", "Sneakers"],
-};
-const CAT_LABEL = { men: "Men", women: "Women", boys: "Boys", girls: "Girls" };
-const BADGES = [
-  { value: "", label: "No badge" },
-  { value: "new", label: "New" },
-  { value: "best-seller", label: "Best Seller" },
-  { value: "sale", label: "Sale" },
-];
-const PRESET_COLORS = [
-  { name: "Black", hex: "#171717" }, { name: "White", hex: "#f5f5f5" }, { name: "Brown", hex: "#6b3f23" },
-  { name: "Blue", hex: "#1e3a8a" }, { name: "Navy", hex: "#16224a" }, { name: "Red", hex: "#ec1e24" },
-  { name: "Pink", hex: "#f9a8d4" }, { name: "Grey", hex: "#6b7280" }, { name: "Green", hex: "#556b2f" },
-  { name: "Beige", hex: "#d9c8a9" }, { name: "Tan", hex: "#b98a5e" }, { name: "Olive", hex: "#808000" },
-];
-
-const slugify = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-
-function emptyProduct() {
-  return {
-    slug: "", name: "", brand: BRANDS[0], category: "men", subcategory: CATEGORIES.men[0],
-    price: "", oldPrice: "", badge: "", active: true, rating: 4.5, ratingCount: 0,
-    description: "", features: [], sizes: [],
-    variants: [{ colorName: "Black", colorHex: "#171717", images: [], sizes: [] }],
-  };
-}
+import {
+  BRANDS, CATEGORIES, CAT_LABEL, BADGES, PRESET_COLORS,
+  slugify, buildPayload,
+} from "./product-constants";
 
 function fromRow(p) {
   return {
@@ -187,17 +159,7 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
   async function save() {
     setBusy(true); setError("");
     try {
-      const payload = {
-        ...p,
-        slug: slugify(p.slug || p.name),
-        price: Number(p.price),
-        oldPrice: p.oldPrice ? Number(p.oldPrice) : undefined,
-        features: (p.features || []).filter(Boolean),
-        variants: p.variants.map((v) => ({ ...v, sizes: (v.sizes && v.sizes.length ? v.sizes : p.sizes) })),
-        sizes: p.sizes?.length ? p.sizes : [...new Set(p.variants.flatMap((v) => v.sizes || []))],
-        images: p.variants[0]?.images || [],
-        colors: p.variants.map((v) => ({ name: v.colorName, hex: v.colorHex })),
-      };
+      const payload = buildPayload(p);
       if (isEdit) {
         await api(`/api/products/${p.id}`, { method: "PUT", body: JSON.stringify(payload) });
       } else {
@@ -342,12 +304,14 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
   );
 }
 
-export default function ProductsAdmin() {
+export default function ProductsAdmin({ goTo }) {
   const [products, setProducts] = useState(null);
   const [categorySizes, setCategorySizes] = useState({});
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
-  const [editing, setEditing] = useState(null); // null | {product} | {product: "new"}
+  const [status, setStatus] = useState("all");
+  const [editing, setEditing] = useState(null); // null | {product}
+  const [duplicating, setDuplicating] = useState(false);
   const [error, setError] = useState("");
 
   const load = () => api("/api/products?all=1").then((d) => { setProducts(d.products); setCategorySizes(d.categorySizes || {}); }).catch((e) => setError(e.message));
@@ -368,9 +332,26 @@ export default function ProductsAdmin() {
     } catch (e) { alert(e.message); }
   }
 
+  async function duplicate(p) {
+    setDuplicating(true);
+    try {
+      const suffix = Date.now().toString(36).slice(-4);
+      const copy = {
+        ...fromRow(p),
+        id: undefined,
+        name: `${p.name} (Copy)`,
+        slug: `${p.slug || slugify(p.name)}-copy-${suffix}`,
+        active: false,
+        variants: (p.variants || []).map((v) => ({ ...v, images: [...(v.images || [])] })),
+      };
+      await api("/api/products", { method: "POST", body: JSON.stringify(buildPayload(copy)) });
+      load();
+    } catch (e) { alert(e.message); } finally { setDuplicating(false); }
+  }
+
   const list = useMemo(
-    () => (products || []).filter((p) => (cat === "all" || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase())),
-    [products, q, cat]
+    () => (products || []).filter((p) => (cat === "all" || p.category === cat) && (status === "all" || (status === "live" ? p.active : !p.active)) && p.name.toLowerCase().includes(q.toLowerCase())),
+    [products, q, cat, status]
   );
 
   if (error) return <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
@@ -391,13 +372,26 @@ export default function ProductsAdmin() {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap gap-2">
+          {["all", "live", "hidden"].map((s) => (
+            <button key={s} onClick={() => setStatus(s)}
+              className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${status === s ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"}`}>
+              {s === "all" ? "Any status" : s === "live" ? "Live" : "Hidden"}
+            </button>
+          ))}
+        </div>
         <button
-          onClick={() => setEditing({ product: emptyProduct() })}
+          onClick={() => goTo("new-product")}
           className="ml-auto rounded-full bg-red-700 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-600"
         >
           + New product
         </button>
       </div>
+
+      <p className="text-xs font-semibold text-neutral-400">
+        Showing {list.length} of {products.length} products
+        {status !== "all" ? ` · ${status === "live" ? "live" : "hidden"} only` : ""}
+      </p>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
         <div className="overflow-x-auto">
@@ -434,6 +428,8 @@ export default function ProductsAdmin() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-2">
                       <button onClick={() => setEditing({ product: fromRow(p) })} className="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-red-700">Edit</button>
+                      <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900">View</a>
+                      <button onClick={() => duplicate(p)} disabled={duplicating} className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900 disabled:opacity-40">Duplicate</button>
                       <button onClick={() => remove(p)} className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-red-300 hover:text-red-700">Delete</button>
                     </div>
                   </td>

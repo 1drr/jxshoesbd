@@ -34,6 +34,17 @@ export default function DashboardAdmin({ goTo }) {
 
   return (
     <div className="space-y-6">
+      {/* quick actions */}
+      <div className="flex flex-wrap gap-2.5">
+        <button onClick={() => goTo("new-product")} className="flex items-center gap-2 rounded-full bg-red-700 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-600">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M13 5v6h6v2h-6v6h-2v-6H5v-2h6V5h2Z" /></svg>
+          Add new product
+        </button>
+        <button onClick={() => goTo("products")} className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-700 transition hover:border-neutral-500">Manage products</button>
+        <button onClick={() => goTo("orders")} className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-700 transition hover:border-neutral-500">Manage orders</button>
+        <a href="/" target="_blank" rel="noreferrer" className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-700 transition hover:border-neutral-500">View storefront ↗</a>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
         <StatCard label="Active products" value={stats.products} />
         <StatCard label="Total orders" value={stats.orders} sub={`${stats.pending || 0} pending`} />

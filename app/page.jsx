@@ -1,5 +1,5 @@
 import Link from "next/link";
-import HeroSlider from "@/components/HeroSlider";
+import Hero from "@/components/Hero";
 import { JustLanded, AllProducts } from "@/components/HomeSections";
 import ProductCarousel from "@/components/ProductCarousel";
 import { CATEGORIES } from "@/data/products";
@@ -14,7 +14,7 @@ const VOUCHERS = [
 export default function HomePage() {
   return (
     <div className="pb-6">
-      <HeroSlider />
+      <Hero />
 
       {/* ── shop by category — clean tiles: image + name only ── */}
       <section className="mx-auto max-w-[1400px] px-4 pt-16 sm:px-6">
