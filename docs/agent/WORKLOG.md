@@ -1,5 +1,21 @@
 # Worklog
 
+## 2026-12-07 — Push, production deploy + verification, admin panel audit
+
+**Task (client, Bangla):** push; verify Cloudflare deployment; audit the whole admin panel and list all problems.
+
+**Work done**
+- Pushed `main` (`058db61..0ab802d`) to GitHub using a one-off credential URL; scrubbed the remote URL afterwards so no token is stored in `.git/config`.
+- No GitHub→Pages auto-build (all prior deploys were direct uploads) → built (`npm run build`, static export `out/`) and deployed with `wrangler pages deploy out --project-name jxshoesbd --branch main` (API token via env, not stored).
+- Verified production: `/`, `/shop`, `/shop/men`, product, `/admin`, `/api/products`, `/api/settings` all 200; new hero code present in prod HTML; `/api/products` returns `live: true` (D1 connected).
+- Admin audit: read every admin file completely (`components/admin/*` ×8, `app/admin/*` ×2, `lib/admin-api.js`, `functions/api/*` ×14 — 23 files, ~2,400 lines). Ran unauthenticated probes against prod APIs. Findings + fixes + work order recorded in `docs/features/admin-audit-2026-12-07.md`. No code changed in this step (audit only, client decides the fix order).
+
+**Verification:** deploy preview URL 0403b6e2 + production domain checks above; 401s confirmed on all protected endpoints; login responds `Incorrect password` (401) → SESSION_SECRET/ADMIN_HASH configured.
+
+**Decisions:** audit-only (no fixes) — client wants to review findings before the admin sprint.
+
+**Unfinished / next:** admin fix sprint in the audit's recommended order (H1/H2/H3 first, then H4 migration baseline). Real-device checks still pending from hero task.
+
 ## 2026-12-07 — Hero responsiveness overhaul (all device classes)
 
 **Task:** "Improve and make responsive the hero section for every device view, very professional" (charter provided).
