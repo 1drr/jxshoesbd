@@ -155,6 +155,7 @@ export function rowToProduct(r) {
     description: r.description || "",
     features: J(r.features, []),
     active: !!r.active,
+    sortOrder: r.sort_order ?? 0,
     createdAt: r.created_at,
   };
 }

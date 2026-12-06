@@ -1,159 +1,333 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/format";
 import { IconArrowRight } from "./Icons";
 
 /*
- * Hero — real photos of models' feet wearing different shoe types,
- * presented as a colorful card collage (desktop grid / mobile swipe scroller).
+ * Hero — full-width campaign banner carousel in the style of batabd.com & apex4u.com.
+ * Each slide: real studio photo of a model's feet wearing a shoe type, and the slide
+ * background is sampled from that photo's own studio backdrop so photo & banner blend
+ * seamlessly (Bata-style), with bold uppercase campaign copy (Apex-style).
+ * Controls: dash indicators + play/pause pill (Bata), edge arrows (hover), touch swipe.
  */
 
-const CARDS = {
-  sneakers: { img: "/hero/sneakers.jpg", label: "Sneakers & Casuals", sub: "Street-ready picks", href: "/shop", tone: "#ea580c" },
-  heels: { img: "/hero/heels.jpg", label: "Women's Heels", sub: "New season drops", href: "/shop/women", tone: "#e11d48" },
-  formal: { img: "/hero/formal.jpg", label: "Men's Formals", sub: "Office classics", href: "/shop/men", tone: "#1d4ed8" },
-  kids: { img: "/hero/kids.jpg", label: "Kids' Picks", sub: "School & play", href: "/shop/boys", tone: "#059669" },
-  sandals: { img: "/hero/sandals.jpg", label: "Summer Sandals", sub: "Feel the breeze", href: "/shop/women", tone: "#7c3aed" },
-  running: { img: "/hero/running.jpg", label: "Running & Sports", sub: "Move faster", href: "/shop/men", tone: "#0f766e" },
-};
-
-const STATS = [
-  { v: "500+", l: "Styles" },
-  { v: "32", l: "Outlets" },
-  { v: "4.8★", l: "Avg. rating" },
+const SLIDES = [
+  {
+    id: "sneakers",
+    img: "/hero/sneakers.jpg",
+    alt: "Model's feet in white and red chunky sneakers on a terracotta backdrop",
+    photoBg: "#b9825f",
+    slideBg: "#dfbaa7",
+    dark: true,
+    accent: "#ec1e24",
+    chip: "New Season Drop",
+    title: "EVERY STEP,\nA STATEMENT",
+    sub: "Fresh street-ready sneakers for men & women — up to 40% off select styles.",
+    ctas: [
+      { label: "Shop Sneakers", href: "/shop", primary: true },
+      { label: "Today's Deals", href: "/shop?sale=1" },
+    ],
+  },
+  {
+    id: "heels",
+    img: "/hero/heels.jpg",
+    alt: "Model's feet in elegant party heels on a rosewood backdrop",
+    photoBg: "#76483f",
+    slideBg: "#53322c",
+    dark: false,
+    accent: "#f472b6",
+    chip: "Trending Now",
+    title: "MADE TO\nTURN HEADS",
+    sub: "Party heels and everyday flats, styled for every occasion.",
+    ctas: [{ label: "Shop Women", href: "/shop/women", primary: true }],
+  },
+  {
+    id: "formal",
+    img: "/hero/formal.jpg",
+    alt: "Model's feet in polished leather formal shoes on a teal backdrop",
+    photoBg: "#4092ab",
+    slideBg: "#2d6678",
+    dark: false,
+    accent: "#38bdf8",
+    chip: "Office Icons",
+    title: "OWN THE\nBOARDROOM",
+    sub: "Polished leather formals built for long days and big meetings.",
+    ctas: [{ label: "Shop Men", href: "/shop/men", primary: true }],
+  },
+  {
+    id: "kids",
+    img: "/hero/kids.jpg",
+    alt: "Kid's feet wearing colourful sneakers on a green backdrop",
+    photoBg: "#45937f",
+    slideBg: "#316759",
+    dark: false,
+    accent: "#fbbf24",
+    chip: "Back to School",
+    title: "BUILT FOR\nPLAYTIME",
+    sub: "School and play shoes kids actually love to wear.",
+    ctas: [{ label: "Shop Kids", href: "/shop/boys", primary: true }],
+  },
+  {
+    id: "sandals",
+    img: "/hero/sandals.jpg",
+    alt: "Model's feet in strappy summer sandals on a dusty rose backdrop",
+    photoBg: "#ab777a",
+    slideBg: "#d1b4b6",
+    dark: true,
+    accent: "#a855f7",
+    chip: "Summer '26",
+    title: "FEEL THE\nBREEZE",
+    sub: "Easy, airy sandals for slow mornings and long evenings.",
+    ctas: [{ label: "Shop Sandals", href: "/shop/women", primary: true }],
+  },
+  {
+    id: "running",
+    img: "/hero/running.jpg",
+    alt: "Runner's feet in lightweight sports shoes on a warm taupe backdrop",
+    photoBg: "#9d8d76",
+    slideBg: "#c7c0b4",
+    dark: true,
+    accent: "#f97316",
+    chip: "Performance",
+    title: "RUN FURTHER,\nFASTER",
+    sub: "Lightweight sports shoes with grip that keeps up with you.",
+    ctas: [{ label: "Shop Sports", href: "/shop/men", primary: true }],
+  },
 ];
 
-function CardLabel({ card, big = false }) {
+const TRUST = [
+  { label: "Free delivery in Dhaka over Tk 2,000", icon: "M3 7h11v8H3zM14 10h4l3 3v2h-7zM7.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" },
+  { label: "7-day easy returns", icon: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5" },
+  { label: "Cash on delivery nationwide", icon: "M3 7h18v10H3zM3 11h18M7 15h4" },
+  { label: "EMI available · Min. Tk 5,000", icon: "M4 5h16v14H4zM4 9h16M7 13h5v4H7z" },
+];
+
+function Chevron({ dir }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-10 sm:p-5 sm:pt-12">
-      <p className={cx("font-extrabold uppercase leading-tight tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)]", big ? "text-xl sm:text-2xl" : "text-sm sm:text-base")}>
-        {card.label}
-      </p>
-      <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80">
-        <span className="h-1.5 w-1.5 rounded-full" style={{ background: card.tone }} />
-        {card.sub}
-      </p>
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {dir === "left" ? <path d="m15 5-7 7 7 7" /> : <path d="m9 5 7 7-7 7" />}
+    </svg>
+  );
+}
+
+function ctaClasses(s, { mobile = false } = {}) {
+  const size = mobile ? "px-5 py-2.5 text-xs" : "px-6 py-3 text-[13px]";
+  const base = `group/cta inline-flex items-center gap-2 rounded-full ${size} font-bold uppercase tracking-[0.08em] transition`;
+  if (s.dark) {
+    return { primary: `${base} bg-neutral-950 text-white hover:bg-red-700`, secondary: `${base} border border-neutral-950/40 text-neutral-950 hover:border-neutral-950 hover:bg-neutral-950 hover:text-white` };
+  }
+  return { primary: `${base} bg-white text-neutral-950 shadow-lg hover:bg-neutral-100`, secondary: `${base} border border-white/60 text-white hover:bg-white/10` };
+}
+
+function Slide({ s, active }) {
+  const photoLeft = SLIDES.indexOf(s) % 2 === 0; /* even slides: photo left, text right */
+  const bg = `linear-gradient(to ${photoLeft ? "right" : "left"}, ${s.photoBg} 0%, ${s.slideBg} 78%)`;
+  const c = ctaClasses(s);
+
+  return (
+    <div
+      className={cx("relative w-full shrink-0", active ? "" : "pointer-events-none")}
+      style={{ background: bg }}
+      role="group"
+      aria-roledescription="slide"
+      aria-label={`${s.chip}: ${s.title.replace("\n", " ")}`}
+      aria-hidden={!active}
+    >
+      {/* ── desktop layout ── */}
+      <div className="mx-auto hidden h-[560px] max-w-[1500px] grid lg:h-[600px] md:grid-cols-2">
+        {/* photo */}
+        <div className={cx("relative hidden overflow-hidden md:block", photoLeft ? "order-1" : "order-2")}>
+          <img
+            src={s.img}
+            alt={s.alt}
+            loading={s.id === "sneakers" ? "eager" : "lazy"}
+            fetchPriority={s.id === "sneakers" ? "high" : undefined}
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </div>
+        {/* copy */}
+        <div className={cx("hidden flex-col justify-center md:flex", photoLeft ? "order-2 pl-12 pr-10 lg:pl-20 lg:pr-16" : "order-1 pl-10 pr-12 lg:pl-16 lg:pr-20")}>
+          <div key={`${s.id}-d`} className="animate-fade-up flex flex-col items-start">
+            <p
+              className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] backdrop-blur-sm"
+              style={{ backgroundColor: "rgba(255,255,255,0.16)", color: s.dark ? "#1c1208" : "#fff" }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
+              {s.chip}
+            </p>
+            <h2
+              className={cx(
+                "mt-5 whitespace-pre-line text-[44px] font-extrabold uppercase leading-[1.02] tracking-tight lg:text-[62px]",
+                s.dark ? "text-neutral-950" : "text-white"
+              )}
+              style={s.dark ? undefined : { textShadow: "0 2px 18px rgba(0,0,0,0.22)" }}
+            >
+              {s.title}
+            </h2>
+            <p className={cx("mt-4 max-w-md text-[15px] font-semibold leading-relaxed", s.dark ? "text-neutral-950/75" : "text-white/90")}>
+              {s.sub}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {s.ctas.map((cta) => (
+                <Link key={cta.label} href={cta.href} className={cta.primary ? c.primary : c.secondary} tabIndex={active ? 0 : -1}>
+                  {cta.label}
+                  <IconArrowRight className="h-4 w-4 transition group-hover/cta:translate-x-0.5" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── mobile layout ── */}
+      <div className="md:hidden">
+        <div className="relative aspect-[4/3] w-full overflow-hidden">
+          <img
+            src={s.img}
+            alt={s.alt}
+            loading={s.id === "sneakers" ? "eager" : "lazy"}
+            fetchPriority={s.id === "sneakers" ? "high" : undefined}
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </div>
+        <div className="px-5 pb-16 pt-7 sm:px-8">
+          <div key={`${s.id}-m`} className="animate-fade-up flex flex-col items-start">
+            <p
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em]"
+              style={{ backgroundColor: "rgba(255,255,255,0.22)", color: s.dark ? "#1c1208" : "#fff" }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
+              {s.chip}
+            </p>
+            <h2 className={cx("mt-3 whitespace-pre-line text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl", s.dark ? "text-neutral-950" : "text-white")}>
+              {s.title}
+            </h2>
+            <p className={cx("mt-2.5 text-[13px] font-semibold leading-relaxed", s.dark ? "text-neutral-950/70" : "text-white/90")}>
+              {s.sub}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              {s.ctas.map((cta) => {
+                const cm = ctaClasses(s, { mobile: true });
+                return (
+                  <Link key={cta.label} href={cta.href} className={cta.primary ? cm.primary : cm.secondary} tabIndex={active ? 0 : -1}>
+                    {cta.label}
+                    <IconArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function Card({ card, className, big = false, eager = false, delay = "0s" }) {
-  return (
-    <Link
-      href={card.href}
-      aria-label={`Shop ${card.label}`}
-      style={{ animationDelay: delay }}
-      className={cx(
-        "animate-fade-up group relative block overflow-hidden rounded-2xl bg-neutral-200 shadow-[0_18px_40px_-22px_rgba(0,0,0,0.45)] ring-1 ring-black/10 transition duration-300 hover:-translate-y-1 hover:shadow-[0_28px_56px_-24px_rgba(0,0,0,0.5)]",
-        className
-      )}
-    >
-      <img
-        src={card.img}
-        alt={`Model wearing ${card.label.toLowerCase()}`}
-        loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager ? "high" : undefined}
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.06]"
-      />
-      <CardLabel card={card} big={big} />
-      <span className="absolute bottom-4 right-4 z-10 flex h-8 w-8 translate-y-2 items-center justify-center rounded-full bg-white text-neutral-950 opacity-0 shadow-md transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-        <IconArrowRight className="h-4 w-4" />
-      </span>
-    </Link>
-  );
-}
-
 export default function Hero() {
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef(null);
+  const reduced = useRef(false);
+
+  const go = useCallback((n) => setIdx((i) => (n + SLIDES.length) % SLIDES.length), []);
+  const next = useCallback(() => go(idx + 1), [idx, go]);
+  const prev = useCallback(() => go(idx - 1), [idx, go]);
+
+  useEffect(() => {
+    try { reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* ignore */ }
+    if (reduced.current) setPaused(true);
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(() => setIdx((i) => (i + 1) % SLIDES.length), 6000);
+    return () => clearInterval(t);
+  }, [paused]);
+
   return (
-    <section className="relative overflow-hidden bg-[#f6f1ea]">
-      {/* soft accent blob */}
-      <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-[#ea580c] opacity-[0.10] blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-[#e11d48] opacity-[0.08] blur-3xl" />
+    <section
+      className="relative overflow-hidden bg-neutral-100"
+      aria-roledescription="carousel"
+      aria-label="Featured collections"
+      onMouseEnter={() => { if (!reduced.current) setPaused(true); }}
+      onMouseLeave={() => { if (!reduced.current) setPaused(false); }}
+      onTouchStart={(e) => { touchX.current = e.touches?.[0]?.clientX ?? null; }}
+      onTouchEnd={(e) => {
+        if (touchX.current == null) return;
+        const dx = (e.changedTouches?.[0]?.clientX ?? 0) - touchX.current;
+        if (Math.abs(dx) > 42) (dx < 0 ? next() : prev());
+        touchX.current = null;
+      }}
+    >
+      <div className="group relative">
+        {/* track */}
+        <div
+          className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]"
+          style={{ transform: `translateX(-${idx * 100}%)` }}
+        >
+          {SLIDES.map((s, i) => (
+            <Slide key={s.id} s={s} active={i === idx} />
+          ))}
+        </div>
 
-      <div className="relative mx-auto max-w-[1400px] pb-12 pt-8 sm:pt-10 md:pb-16 md:pt-14">
-        <div className="grid items-center gap-8 px-4 sm:px-6 md:grid-cols-[1.02fr_1fr] md:gap-6 lg:gap-10 lg:px-10">
-          {/* ── copy ── */}
-          <div className="animate-fade-up order-2 flex flex-col items-start gap-4 md:order-1 md:gap-5 md:py-10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-red-700 sm:text-xs">
-              Eid Collection 2026 · New Season
-            </p>
-            <h1 className="whitespace-pre-line text-4xl font-extrabold uppercase leading-[1.05] tracking-tight text-neutral-950 sm:text-5xl lg:text-[56px]">
-              {"Make Every\nStep Iconic"}
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-neutral-600 sm:text-[15px]">
-              Real styles on real feet — sneakers, boardroom formals, party heels and
-              school shoes for men, women &amp; kids. Up to 40% off on select styles.
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <Link
-                href="/shop"
-                className="group flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-3 text-[13px] font-bold uppercase tracking-[0.08em] text-white transition hover:bg-red-700"
-              >
-                Shop New Arrivals
-                <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/shop?sale=1"
-                className="rounded-full border border-neutral-950 px-6 py-3 text-[13px] font-bold uppercase tracking-[0.08em] text-neutral-950 transition hover:bg-neutral-950 hover:text-white"
-              >
-                Today's Deals
-              </Link>
-            </div>
-            <p className="mt-1 inline-flex items-center gap-2 rounded-full border border-neutral-950/10 bg-white/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-red-700 shadow-sm backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
-              Free delivery in Dhaka · 7-day easy returns
-            </p>
+        {/* edge arrows (desktop, on hover) */}
+        <button
+          onClick={prev} aria-label="Previous slide" tabIndex={-1}
+          className="absolute left-4 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-950 opacity-0 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] backdrop-blur transition hover:bg-white focus-visible:opacity-100 md:flex [.group:hover_&]:opacity-100"
+        >
+          <Chevron dir="left" />
+        </button>
+        <button
+          onClick={next} aria-label="Next slide" tabIndex={-1}
+          className="absolute right-4 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-950 opacity-0 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] backdrop-blur transition hover:bg-white focus-visible:opacity-100 md:flex [.group:hover_&]:opacity-100"
+        >
+          <Chevron dir="right" />
+        </button>
 
-            {/* trust stats */}
-            <div className="mt-2 flex divide-x divide-neutral-950/10">
-              {STATS.map((s, i) => (
-                <div key={s.l} className={cx("pr-4 sm:pr-6", i > 0 && "pl-4 sm:pl-6", i === STATS.length - 1 && "pr-0")}>
-                  <p className="text-xl font-extrabold tracking-tight text-neutral-950 sm:text-2xl">{s.v}</p>
-                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-500 sm:tracking-[0.14em]">{s.l}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        {/* dash indicators + pause — Bata-style pill */}
+        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-white/75 px-3.5 py-2 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.4)] backdrop-blur sm:bottom-5">
+          {SLIDES.map((s, i) => (
+            <button
+              key={s.id}
+              onClick={() => go(i)}
+              aria-label={`Go to slide ${i + 1} — ${s.chip}`}
+              aria-current={i === idx}
+              className={cx(
+                "h-1.5 rounded-full transition-all duration-300",
+                i === idx ? "w-7 bg-neutral-950" : "w-4 bg-neutral-950/30 hover:bg-neutral-950/60"
+              )}
+            />
+          ))}
+          <span className="mx-0.5 h-3.5 w-px bg-neutral-950/15" aria-hidden="true" />
+          <button
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Play carousel" : "Pause carousel"}
+            className="flex h-5 w-5 items-center justify-center text-neutral-950 transition hover:scale-110"
+          >
+            {paused ? (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+            )}
+          </button>
+        </div>
+      </div>
 
-          {/* ── colorful photo-card collage ── */}
-          <div className="relative order-1 md:order-2">
-            {/* desktop grid */}
-            <div className="hidden md:grid md:h-[520px] md:grid-cols-[1.18fr_1fr] md:grid-rows-[1fr_1fr_auto] md:gap-3 lg:h-[540px] lg:gap-4">
-              <Card card={CARDS.sneakers} big eager delay="0.05s" className="md:row-span-2" />
-              <Card card={CARDS.heels} delay="0.12s" />
-              <Card card={CARDS.formal} delay="0.18s" />
-              <div className="md:col-span-2 md:grid md:h-[92px] md:grid-cols-3 md:gap-3 lg:gap-4">
-                <Card card={CARDS.kids} delay="0.24s" />
-                <Card card={CARDS.sandals} delay="0.28s" />
-                <Card card={CARDS.running} delay="0.32s" />
-              </div>
-            </div>
-
-            {/* mobile swipe scroller */}
-            <div className="md:hidden">
-              <p className="mb-2 flex items-center justify-between px-1 text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">
-                Swipe to explore
-                <IconArrowRight className="h-3.5 w-3.5" />
-              </p>
-              <div className="hscroll -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
-                {Object.values(CARDS).map((card, idx) => (
-                  <Card
-                    key={card.label}
-                    card={card}
-                    eager={idx === 0}
-                    delay={`${0.05 + idx * 0.06}s`}
-                    className="h-60 w-[176px] shrink-0 snap-start sm:w-[220px] sm:h-72"
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* floating info chip (desktop) */}
-            <div className="animate-float absolute -top-4 right-4 z-20 hidden items-center gap-2 rounded-2xl border border-neutral-950/5 bg-white/95 px-4 py-2.5 shadow-[0_10px_28px_-10px_rgba(0,0,0,0.28)] backdrop-blur md:flex">
-              <span className="text-[9px] font-bold uppercase leading-none tracking-[0.16em] text-neutral-400">This Eid</span>
-              <span className="text-sm font-extrabold leading-none text-red-700">-40% OFF</span>
-            </div>
-          </div>
+      {/* trust strip */}
+      <div className="border-t border-neutral-950/10 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-center gap-x-7 gap-y-2 px-4 py-3.5 sm:justify-between sm:px-6 lg:px-10">
+          {TRUST.map((t) => (
+            <span key={t.label} className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-600">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-700" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={t.icon} />
+              </svg>
+              {t.label}
+            </span>
+          ))}
         </div>
       </div>
     </section>

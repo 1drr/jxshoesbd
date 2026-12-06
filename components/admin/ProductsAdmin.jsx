@@ -12,7 +12,7 @@ function fromRow(p) {
     id: p.id,
     slug: p.slug, name: p.name, brand: p.brand, category: p.category, subcategory: p.subcategory,
     price: p.price, oldPrice: p.oldPrice || "", badge: p.badge || "", active: p.active !== false,
-    rating: p.rating, ratingCount: p.ratingCount || 0,
+    rating: p.rating, ratingCount: p.ratingCount || 0, sortOrder: p.sortOrder ?? 0,
     description: p.description || "", features: p.features || [], sizes: p.sizes || [],
     variants: (p.variants && p.variants.length ? p.variants : (p.colors || []).map((c) => ({ colorName: c.name, colorHex: c.hex, images: p.images || [], sizes: p.sizes || [] }))),
   };

@@ -1,4 +1,4 @@
-import { json, err, requireAdmin } from "./_lib.js";
+import { json, err, requireAdmin, csrfOK } from "./_lib.js";
 
 export async function onRequestGet({ request, env }) {
   const { response } = await requireAdmin(request, env);
@@ -12,6 +12,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestDelete({ request, env }) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
+  if (!csrfOK(request)) return err("CSRF check failed", 403);
   const url = new URL(request.url);
   const id = Number(url.searchParams.get("id"));
   if (!Number.isInteger(id)) return err("Invalid id");

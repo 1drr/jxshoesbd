@@ -56,7 +56,7 @@ export default function DashboardAdmin({ goTo }) {
         {/* last 7 days chart */}
         <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-3">
           <p className="text-sm font-extrabold text-neutral-950">Orders — last 7 days</p>
-          <div className="mt-4 flex h-36 items-end gap-2">
+          <div className="mt-4 flex h-36 gap-2">
             {(stats.last7?.length ? stats.last7 : []).map((d) => (
               <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                 <div className="flex w-full flex-1 items-end">
