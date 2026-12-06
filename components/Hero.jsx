@@ -136,7 +136,7 @@ function Slide({ s, active }) {
       aria-hidden={!active}
     >
       {/* ── desktop layout ── */}
-      <div className="mx-auto hidden h-[560px] max-w-[1500px] grid lg:h-[600px] md:grid-cols-2">
+      <div className="mx-auto hidden h-[560px] max-w-[1500px] md:grid md:grid-cols-2 lg:h-[600px]">
         {/* photo */}
         <div className={cx("relative hidden overflow-hidden md:block", photoLeft ? "order-1" : "order-2")}>
           <img
