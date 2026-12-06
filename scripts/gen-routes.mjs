@@ -11,7 +11,7 @@ const slugs = [...src.matchAll(/slug:\s*"([a-z0-9-]+)"/g)].map((m) => m[1]);
 
 const routes = {
   version: 1,
-  include: ["/product/*"],
+  include: ["/api/*", "/product/*"],
   exclude: [...new Set(slugs)].map((s) => `/product/${s}`),
 };
 
