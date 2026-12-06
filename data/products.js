@@ -12,10 +12,10 @@ export const BRANDS = [
 ];
 
 export const CATEGORIES = [
-  { slug: "men", name: "Men", bn: "পুরুষ", img: `${CDN}/26ff6bbdd7ee.jpg` },
-  { slug: "women", name: "Women", bn: "মহিলা", img: `${CDN}/5d8e04c30c0f.jpeg` },
-  { slug: "boys", name: "Boys", bn: "ছেলে", img: `${CDN}/a2f4badfce91.jpg` },
-  { slug: "girls", name: "Girls", bn: "মেয়ে", img: `${CDN}/1b163e0aca7d.jpg` },
+  { slug: "men", name: "Men", img: `${CDN}/26ff6bbdd7ee.jpg` },
+  { slug: "women", name: "Women", img: `${CDN}/5d8e04c30c0f.jpeg` },
+  { slug: "boys", name: "Boys", img: `${CDN}/a2f4badfce91.jpg` },
+  { slug: "girls", name: "Girls", img: `${CDN}/1b163e0aca7d.jpg` },
 ];
 
 let _id = 0;
@@ -527,10 +527,10 @@ export const PRODUCTS = [
 ];
 
 export const CATEGORY_META = {
-  men: { name: "Men", bn: "পুরুষ", sizes: [6, 7, 8, 9, 10, 11] },
-  women: { name: "Women", bn: "মহিলা", sizes: [3, 4, 5, 6, 7, 8] },
-  boys: { name: "Boys", bn: "শিশু-ছেলে", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
-  girls: { name: "Girls", bn: "শিশু-মেয়ে", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
+  men: { name: "Men", sizes: [6, 7, 8, 9, 10, 11] },
+  women: { name: "Women", sizes: [3, 4, 5, 6, 7, 8] },
+  boys: { name: "Boys", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
+  girls: { name: "Girls", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
 };
 
 export function getProduct(slug) {

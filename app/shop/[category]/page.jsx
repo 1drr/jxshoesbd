@@ -16,7 +16,7 @@ export default async function CategoryPage({ params }) {
 
   return (
     <Suspense>
-      <ShopClient categorySlug={category} title={`${meta.name}'s Shoes`} bn={meta.bn} />
+      <ShopClient categorySlug={category} title={`${meta.name}'s Shoes`} />
     </Suspense>
   );
 }

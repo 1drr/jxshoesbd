@@ -9,6 +9,7 @@ export const metadata = {
   title: "J.XSHOES — Shoes for Everyone | Men, Women & Kids",
   description:
     "Demo e-commerce store for footwear — men's, women's, boys' & girls' shoes. Sample products for client presentation.",
+  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({ children }) {
@@ -16,7 +17,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <link
-          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

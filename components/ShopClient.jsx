@@ -45,7 +45,7 @@ function Section({ title, children }) {
   );
 }
 
-export default function ShopClient({ categorySlug, title, bn }) {
+export default function ShopClient({ categorySlug, title }) {
   const params = useSearchParams();
   const { products: PRODUCTS, categorySizes } = useCatalog();
   const [cats, setCats] = useState(categorySlug ? [categorySlug] : []);
@@ -68,10 +68,10 @@ export default function ShopClient({ categorySlug, title, bn }) {
 
   const availableSizes = categorySlug
     ? categorySizes?.[categorySlug]?.sizes || CATEGORY_META[categorySlug]?.sizes || []
-    : [
+    : [...new Set([
         ...(categorySizes?.men?.sizes || CATEGORY_META.men.sizes),
         ...(categorySizes?.women?.sizes || CATEGORY_META.women.sizes),
-      ];
+      ])].sort((a, b) => a - b);
 
   const filtered = useMemo(() => {
     let list = [...PRODUCTS];
@@ -120,7 +120,7 @@ export default function ShopClient({ categorySlug, title, bn }) {
                   onChange={() => toggle(cats, setCats, slug)}
                   className="h-4 w-4 accent-red-700"
                 />
-                <span className="text-neutral-700">{meta.name} <span className="text-xs text-neutral-400">{meta.bn}</span></span>
+                <span className="text-neutral-700">{meta.name}</span>
                 <span className="ml-auto text-xs text-neutral-400">
                   {PRODUCTS.filter((p) => p.category === slug).length}
                 </span>
@@ -241,7 +241,7 @@ export default function ShopClient({ categorySlug, title, bn }) {
       <div className="mb-5">
         <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          {bn} · {filtered.length} styles found
+          {filtered.length} styles found
         </p>
       </div>
 

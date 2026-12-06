@@ -6,7 +6,7 @@ export const metadata = { title: "All Shoes — J.XSHOES" };
 export default function ShopPage() {
   return (
     <Suspense>
-      <ShopClient title="All Shoes" bn="সব জুতো" />
+      <ShopClient title="All Shoes" />
     </Suspense>
   );
 }

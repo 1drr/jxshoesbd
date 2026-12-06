@@ -25,7 +25,7 @@ export default function CartPage() {
           </svg>
         </div>
         <h1 className="mt-5 text-2xl font-extrabold text-neutral-900">Your cart is empty</h1>
-        <p className="mt-2 text-sm text-neutral-500">জুতার প্রিয় পেয়ারটি কার্টে যোগ করুন</p>
+        <p className="mt-2 text-sm text-neutral-500">Add your favourite pair of shoes to the cart</p>
         <Link href="/shop" className="mt-6 inline-flex items-center gap-2 rounded-full bg-red-700 px-6 py-3 text-sm font-bold text-white hover:bg-red-800">
           Start Shopping <IconArrowRight className="h-4 w-4" />
         </Link>
