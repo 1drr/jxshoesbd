@@ -90,3 +90,18 @@
 
 ### Follow-up: production PBKDF2 fix (same day)
 - Live smoke test caught 1101 errors on `POST /api/auth/register`: Cloudflare's production runtime caps PBKDF2 at 100,000 iterations (local workerd is unbounded, which is why local E2E passed). `PBKDF2_ITERATIONS` 600000 → 100000; `verifyPassword` already reads the count from each stored hash, so existing ADMIN_HASH verification is unaffected. Redeployed; live register/session/login/my-orders all 200.
+
+## 2026-12-07 — production readiness audit (12 checks → all green)
+
+**Found & fixed live**
+- CRITICAL: all 32 product images were hotlinked from `z-cdn.chatglm.cn` (temporary third-party CDN from catalog seeding) — migrated 58 unique images into the store's own R2 bucket (`jxshoes-assets`, content-hash keys, deduped against the admin upload path) and rewrote `images`/`variants` JSON in D1. Verified: 0 rows on the old CDN, live `/api/img/<key>` serves 200.
+- Missing `sitemap.xml` → new `functions/sitemap.xml.js` (D1-driven, 39 URLs incl. all active products); `/sitemap.xml` added to `_routes.json` include.
+- No security headers → added `public/_headers` (nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy).
+- Test order/customer rows cleaned from production after each E2E run.
+
+**Verified green on production (scripts/prod-readiness-e2e.mjs, 11/11)**
+home · live catalog (32 products from D1) · shop · product page · size select → cart → checkout → real order placed · admin endpoints 401 anon · wrong admin password 401 · images served from own R2 · custom domain jx.mishu.dev 200 · all 14 routes 200, unknown 404 · robots.txt 200.
+
+**Notes**
+- Admin password plaintext is not stored anywhere in the repo (only ADMIN_HASH) — live admin login verified only for wrong-password behavior; the client should sign in with their own password.
+- Payment is COD/bKash-manual by design; no payment gateway integrated.
