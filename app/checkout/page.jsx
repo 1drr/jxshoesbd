@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { tk } from "@/lib/format";
@@ -16,12 +16,27 @@ const PAYMENTS = [
 
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart, ready } = useCart();
-  const { saveOrder } = useAuth();
+  const { saveOrder, user, refreshOrders } = useAuth();
   const [payment, setPayment] = useState("cod");
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState(null);
-  const [form, setForm] = useState({ name: "", phone: "", address: "", city: "Dhaka" });
+  const [form, setForm] = useState({ name: "", phone: "", address: "", city: "Dhaka", email: "" });
   const [errors, setErrors] = useState({});
+
+  /* signed-in customer: prefill delivery info from the saved profile (once) */
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!ready || !user || prefilled.current) return;
+    prefilled.current = true;
+    setForm((f) => ({
+      ...f,
+      name: f.name || user.name || "",
+      phone: f.phone || user.phone || "",
+      address: f.address || user.address || "",
+      city: f.city === "Dhaka" && user.city ? user.city : f.city,
+      email: f.email || user.email || "",
+    }));
+  }, [ready, user]);
 
   const shipping = subtotal >= 2000 || cart.length === 0 ? 0 : 80;
   const total = subtotal + shipping;
@@ -90,7 +105,14 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer: { name: form.name.trim(), phone: form.phone.trim(), address: form.address.trim(), city: form.city, note: "" },
+          customer: {
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            email: form.email.trim(),
+            address: form.address.trim(),
+            city: form.city,
+            note: "",
+          },
           payment,
           items,
         }),
@@ -98,6 +120,7 @@ export default function CheckoutPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || "Order failed");
       saveOrder({ ...localOrder, orderNo: data.orderNo, total: data.total, subtotal: data.subtotal, shipping: data.shipping, placedAt: new Date().toISOString(), status: "Pending" });
+      if (user) refreshOrders(); // pull the server copy into the account dashboard
       setDone({ ...form, total: data.total, orderNo: data.orderNo, payment: label, real: true });
       clearCart();
       setPlacing(false);

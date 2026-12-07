@@ -13,7 +13,7 @@ const PERKS = [
 ];
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, live } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [agree, setAgree] = useState(false);
@@ -23,7 +23,7 @@ export default function RegisterPage() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const errs = {};
     if (!form.name.trim() || form.name.trim().length < 3) errs.name = "Enter your full name (min. 3 characters)";
@@ -36,10 +36,13 @@ export default function RegisterPage() {
     if (Object.keys(errs).length) return;
 
     setSubmitting(true);
-    setTimeout(() => {
-      register({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() });
+    try {
+      await register({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), password: form.password });
       router.push("/account");
-    }, 900);
+    } catch (err) {
+      setErrors({ form: err.message || "Could not create the account — please try again" });
+      setSubmitting(false);
+    }
   }
 
   const inputCls =
@@ -137,9 +140,16 @@ export default function RegisterPage() {
               {!submitting && <IconArrowRight className="h-4 w-4" />}
             </button>
 
-            <p className="flex items-center justify-center gap-1.5 text-xs text-neutral-400">
-              <IconShield className="h-3.5 w-3.5 text-emerald-600" /> Demo registration — no real data is stored on a server
-            </p>
+            {errors.form && (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">{errors.form}</p>
+            )}
+
+            {live === false && (
+              <p className="rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+                Local preview mode — this account will be stored on this device only. The live site creates real
+                server-side accounts.
+              </p>
+            )}
           </form>
 
           <p className="mt-6 border-t border-neutral-100 pt-5 text-center text-sm text-neutral-500">

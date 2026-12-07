@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { IconShield, IconEye, IconArrowRight } from "@/components/Icons";
+import { IconEye, IconArrowRight } from "@/components/Icons";
 
 export default function LoginPage() {
-  const { login, user } = useAuth();
+  const { login, user, live } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const errs = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = "Enter a valid email address";
@@ -25,10 +25,13 @@ export default function LoginPage() {
     if (Object.keys(errs).length) return;
 
     setSubmitting(true);
-    setTimeout(() => {
-      login(form.email.trim());
+    try {
+      await login(form.email.trim(), form.password);
       router.push("/account");
-    }, 900);
+    } catch (err) {
+      setErrors({ form: err.message || "Sign in failed — please try again" });
+      setSubmitting(false);
+    }
   }
 
   const inputCls =
@@ -85,16 +88,23 @@ export default function LoginPage() {
             {!submitting && <IconArrowRight className="h-4 w-4" />}
           </button>
 
-          {user && (
+          {errors.form && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">{errors.form}</p>
+          )}
+
+          {user && live && (
             <p className="rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-              Demo note: a session already exists for <span className="font-bold">{user.email}</span> — signing in with the
-              same email restores it.
+              You are already signed in as <span className="font-bold">{user.email}</span> — signing in with another
+              account switches sessions.
             </p>
           )}
 
-          <p className="flex items-center justify-center gap-1.5 text-xs text-neutral-400">
-            <IconShield className="h-3.5 w-3.5 text-emerald-600" /> Demo login — no real password is stored
-          </p>
+          {live === false && (
+            <p className="rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+              Local preview mode — accounts are stored on this device only. The live site uses real server-side
+              accounts.
+            </p>
+          )}
         </form>
 
         <p className="mt-6 border-t border-neutral-100 pt-5 text-center text-sm text-neutral-500">

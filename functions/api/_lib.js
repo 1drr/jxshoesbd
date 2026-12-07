@@ -64,12 +64,62 @@ export function sessionCookie(token, maxAgeSec = 8 * 3600) {
 
 export const clearCookie = () => `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`;
 
+/* ── customer session cookie (separate jar from admin) ──
+   SameSite=Lax: standard for login sessions, survives top-level navigation. */
+export const USER_COOKIE = "jx_user";
+
+export function userCookie(token, maxAgeSec = 30 * 24 * 3600) {
+  return `${USER_COOKIE}=${token}; Max-Age=${maxAgeSec}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export const clearUserCookie = () => `${USER_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
+
 /* Require a valid admin session. Returns Promise<{session} | {response}>. */
 export async function requireAdmin(request, env) {
   const token = getCookie(request, COOKIE);
   if (!env.SESSION_SECRET) return { response: err("Server not configured: SESSION_SECRET missing", 500) };
   const s = await verifySession(token, env.SESSION_SECRET);
   return s ? { session: s } : { response: err("Unauthorized", 401) };
+}
+
+/* Require a valid customer session. Returns Promise<{account} | {response}>.
+   The account row is always re-read from D1 (revocation + fresh profile fields). */
+export async function requireCustomer(request, env) {
+  if (!env.DB || !env.SESSION_SECRET) return { response: err("Customer accounts are not available", 503) };
+  const s = await verifySession(getCookie(request, USER_COOKIE), env.SESSION_SECRET);
+  if (!s || s.role !== "customer") return { response: err("Unauthorized", 401) };
+  const id = Math.round(Number(s.sub)) || 0;
+  const row = await env.DB.prepare("SELECT * FROM user_accounts WHERE id = ?").bind(id).first();
+  if (!row) return { response: err("Account no longer exists", 401) };
+  return { account: row };
+}
+
+/* Non-guarding variant for public endpoints (checkout): returns the signed-in
+   customer's id or null — never throws, order placement must not break. */
+export async function customerIdFromRequest(request, env) {
+  try {
+    if (!env.SESSION_SECRET) return null;
+    const s = await verifySession(getCookie(request, USER_COOKIE), env.SESSION_SECRET);
+    if (!s || s.role !== "customer") return null;
+    return Math.round(Number(s.sub)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/* Strip secrets from an account row before it leaves the server. */
+export function publicUser(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone || "",
+    gender: row.gender || "",
+    dob: row.dob || "",
+    address: row.address || "",
+    city: row.city || "Dhaka",
+    createdAt: row.created_at ? row.created_at.replace(" ", "T") + "Z" : null,
+  };
 }
 
 /* CSRF guard for mutating requests: SameSite=Strict cookie is the primary defense;

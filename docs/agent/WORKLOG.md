@@ -67,3 +67,23 @@
 - Full §3.4 every-file code audit not yet done (partial coverage declared in PROJECT_STATE).
 - Real-device checklist (iPhone/Android) not yet run — emulation only.
 - `docs/deployment.md` runbook pending Cloudflare access confirmation.
+
+## 2026-12-07 — feat(customer): real customer account system (241af2a)
+
+**Context**
+- Audit answered the client's question "customer profile / login / registration 100% functional?" — it was demo-only (localStorage, any-password login). Client said "বানাও" (build it).
+
+**What was built**
+- `migrations/0003_customer_accounts.sql`: `user_accounts` (PBKDF2 `password_hash`, unique email) + `orders.user_id` linking.
+- API (`functions/api/auth/`): `register`, `customer-login`, `session`, `logout` (clears both jars), `profile` (PATCH), `password` (change w/ current-password check), `my-orders` (account orders + matching guest orders by phone).
+- Sessions: 30-day HttpOnly `jx_user` cookie (SameSite=Lax), separate from admin `jx_admin`; per-IP failure throttle shared with admin login (5 / 15 min).
+- `lib/auth.jsx`: server-backed AuthProvider (register/login/updateUser/changePassword/logout/refreshOrders) with instant cache paint + reconcile; graceful localStorage demo fallback when Pages Functions are absent (plain `next dev`).
+- Pages: register/login submit real passwords and surface server errors; profile page gains Change Password; dashboard shows real statuses (pending/delivered/cancelled) and payment labels; checkout prefills from the saved profile and links the order to the account.
+- All "demo" notices removed from customer-facing pages.
+
+**Verification (wrangler pages dev + local D1, Playwright)**
+- `scripts/customer-auth-e2e.mjs`: **17/17 PASS** — register→dashboard, session survives reload, `session` endpoint + no `password_hash` leak, profile save, password change, logout clears server session, old password rejected / new accepted, checkout prefill, real order placed (D1 `user_id` linked), dashboard order history, anon 401 on my-orders, duplicate email 409.
+- Rate limiter confirmed working (5 failures / 15 min → 429); E2E resets the counter between runs.
+
+**Deployment note**
+- Requires `wrangler d1 migrations apply jxshoes-db --remote` before/with the next deploy; Cloudflare Pages env already has `SESSION_SECRET`.

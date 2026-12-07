@@ -14,6 +14,13 @@ function fmtDate(iso) {
   }
 }
 
+const PAYMENT_LABELS = { cod: "Cash on Delivery", bkash: "bKash", nagad: "Nagad", card: "Card / Online" };
+
+function statusLabel(s) {
+  const v = String(s || "").trim();
+  return v ? v.charAt(0).toUpperCase() + v.slice(1) : "Confirmed";
+}
+
 export default function AccountDashboard() {
   const { user, orders } = useAuth();
   const { count, wish } = useCart();
@@ -42,7 +49,7 @@ export default function AccountDashboard() {
               Hello, {user.name.split(" ")[0]}
             </h1>
             <p className="mt-1 text-sm text-neutral-500">
-              J.X Club member since {fmtDate(user.createdAt)} · Demo account
+              J.X Club member since {fmtDate(user.createdAt)}
             </p>
           </div>
           <Link
@@ -101,11 +108,20 @@ export default function AccountDashboard() {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-neutral-900">{o.orderNo}</p>
                   <p className="mt-0.5 text-xs text-neutral-400">
-                    {fmtDate(o.placedAt)} · {o.items.reduce((s, x) => s + x.qty, 0)} item(s) · {o.payment}
+                    {fmtDate(o.placedAt)} · {o.items.reduce((s, x) => s + x.qty, 0)} item(s) ·{" "}
+                    {PAYMENT_LABELS[o.payment] || o.payment}
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                  {o.status || "Confirmed"}
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
+                    o.status === "cancelled"
+                      ? "bg-red-50 text-red-700"
+                      : o.status === "delivered"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {statusLabel(o.status)}
                 </span>
                 <span className="text-sm font-extrabold text-neutral-950">{tk(o.total)}</span>
               </li>

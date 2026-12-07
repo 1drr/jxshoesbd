@@ -1,4 +1,4 @@
-import { json, err, requireAdmin } from "../_lib.js";
+import { json, err, requireAdmin, customerIdFromRequest } from "../_lib.js";
 
 const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
@@ -82,10 +82,13 @@ export async function onRequestPost({ request, env }) {
   const total = subtotal + shipping;
 
   /* order + customer upsert run atomically (audit M6); order_no collisions retried (audit L16) */
+  /* signed-in customers get their order linked to the account (guest checkout still works) */
+  const userId = await customerIdFromRequest(request, env);
+
   const insertOrder = (no) => env.DB.prepare(
-    `INSERT INTO orders (order_no, customer_name, phone, email, address, city, note, payment_method, subtotal, shipping, total, status, items)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
-  ).bind(no, name, phone, email || null, address, city, note, payment, subtotal, shipping, total, JSON.stringify(validated));
+    `INSERT INTO orders (order_no, customer_name, phone, email, address, city, note, payment_method, subtotal, shipping, total, status, items, user_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+  ).bind(no, name, phone, email || null, address, city, note, payment, subtotal, shipping, total, JSON.stringify(validated), userId);
 
   const upsertCustomer = env.DB.prepare(
     `INSERT INTO customers (name, phone, email, address, city, orders_count, total_spent, first_order, last_order)
