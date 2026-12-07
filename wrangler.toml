@@ -10,3 +10,5 @@ database_id = "a4c6f4db-1917-43f5-bab5-b0cc3d910807"
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "jxshoes-assets"
+
+# Versioned schema changes (charter §13): wrangler d1 migrations apply jxshoes-db --remote

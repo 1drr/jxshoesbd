@@ -9,5 +9,6 @@ export async function onRequestGet({ env, params }) {
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
   headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  headers.set("X-Content-Type-Options", "nosniff");
   return new Response(obj.body, { headers });
 }

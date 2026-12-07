@@ -5,7 +5,7 @@ const STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 function orderNo() {
   const d = new Date();
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
   return `JX-${ymd}-${rand}`;
 }
 
@@ -21,9 +21,25 @@ export async function onRequestGet({ request, env }) {
   return json({ ok: true, orders: rows.results });
 }
 
+/* per-IP throttle for the public endpoint (audit M11): max 5 orders / 10 min / IP */
+async function orderRateOK(env, ip) {
+  try {
+    const window = 10 * 60 * 1000;
+    await env.DB.prepare("DELETE FROM order_attempts WHERE ts < ?").bind(Date.now() - window).run();
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM order_attempts WHERE ip = ? AND ts > ?")
+      .bind(ip, Date.now() - window).first();
+    if ((r?.n || 0) >= 5) return false;
+    await env.DB.prepare("INSERT INTO order_attempts (ip, ts) VALUES (?, ?)").bind(ip, Date.now()).run();
+    return true;
+  } catch { return true; /* table missing must not block real orders */ }
+}
+
 /* Public: storefront checkout. Prices are re-validated from the database — never trusted from the client. */
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return err("Orders are not available in demo mode", 503);
+  if (!(await orderRateOK(env, request.headers.get("CF-Connecting-IP") || "unknown"))) {
+    return err("Too many orders from this device. Please try again later.", 429);
+  }
   let body;
   try { body = await request.json(); } catch { return err("Invalid body"); }
 
@@ -65,21 +81,34 @@ export async function onRequestPost({ request, env }) {
   } catch { shipping = subtotal >= 2000 ? 0 : 60; }
   const total = subtotal + shipping;
 
-  const no = orderNo();
-  await env.DB.prepare(
+  /* order + customer upsert run atomically (audit M6); order_no collisions retried (audit L16) */
+  const insertOrder = (no) => env.DB.prepare(
     `INSERT INTO orders (order_no, customer_name, phone, email, address, city, note, payment_method, subtotal, shipping, total, status, items)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
-  ).bind(no, name, phone, email || null, address, city, note, payment, subtotal, shipping, total, JSON.stringify(validated)).run();
+  ).bind(no, name, phone, email || null, address, city, note, payment, subtotal, shipping, total, JSON.stringify(validated));
 
-  // upsert customer
-  await env.DB.prepare(
+  const upsertCustomer = env.DB.prepare(
     `INSERT INTO customers (name, phone, email, address, city, orders_count, total_spent, first_order, last_order)
      VALUES (?, ?, ?, ?, ?, 1, ?, datetime('now'), datetime('now'))
      ON CONFLICT(phone) DO UPDATE SET
        name=excluded.name, email=excluded.email, address=excluded.address, city=excluded.city,
        orders_count=customers.orders_count+1, total_spent=customers.total_spent+excluded.total_spent,
        last_order=datetime('now')`
-  ).bind(name, phone, email || null, address, city, total).run();
+  ).bind(name, phone, email || null, address, city, total);
 
-  return json({ ok: true, orderNo: no, subtotal, shipping, total });
+  let no = orderNo();
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await env.DB.batch([insertOrder(no), upsertCustomer]);
+        return json({ ok: true, orderNo: no, subtotal, shipping, total });
+      } catch (e) {
+        if (String(e?.message || e).includes("UNIQUE") && attempt < 2) { no = orderNo(); continue; }
+        throw e;
+      }
+    }
+    return err("Could not place the order — please retry", 500);
+  } catch (e) {
+    return err("Could not place the order: " + (e?.message || e), 500);
+  }
 }

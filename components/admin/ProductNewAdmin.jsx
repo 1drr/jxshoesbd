@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, tk, uploadImages } from "@/lib/admin-api";
+import { api, tk, uploadImages, notify } from "@/lib/admin-api";
 import { cx } from "@/lib/format";
 import {
   BRANDS, CATEGORIES, CAT_LABEL, BADGES, PRESET_COLORS,
@@ -303,7 +303,7 @@ export default function ProductNewAdmin({ goTo }) {
   const [savedAt, setSavedAt] = useState(null);
   const [featureInput, setFeatureInput] = useState("");
   const [descTouched, setDescTouched] = useState(false);
-
+  const [slugTouched, setSlugTouched] = useState(false); // audit L18: don't clobber manual slug edits
   const set = (patch) => setP((prev) => ({ ...prev, ...patch }));
   const sizes = categorySizes[p.category] || [];
 
@@ -375,9 +375,12 @@ export default function ProductNewAdmin({ goTo }) {
       setSuccess({ id, name: p.name, slug: payload.slug });
       setP(emptyProduct());
       setSavedAt(null);
+      setSlugTouched(false);
+      setDescTouched(false); // audit L22: reset template state after publish
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e.message);
+      notify(e.message, "error");
     } finally {
       setBusy(false);
     }
@@ -389,6 +392,8 @@ export default function ProductNewAdmin({ goTo }) {
     setFeatureInput("");
     setSavedAt(null);
     setDraftFound(null);
+    setSlugTouched(false);
+    setDescTouched(false);
     setError("");
     setSuccess(null);
   }
@@ -418,8 +423,9 @@ export default function ProductNewAdmin({ goTo }) {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
           <p className="min-w-0 flex-1 text-sm font-semibold text-amber-900">
             Unpublished draft found: <span className="font-extrabold">{draftFound.name || "Untitled product"}</span>
+            <span className="block text-xs font-normal text-amber-700">Saved before the current size charts — check the selected sizes after restoring.</span>
           </p>
-          <button onClick={() => { setP({ ...emptyProduct(), ...draftFound }); setDraftFound(null); }}
+          <button onClick={() => { setP({ ...emptyProduct(), ...draftFound }); setDraftFound(null); setSlugTouched(true); }}
             className="rounded-full bg-amber-500 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-amber-600">Restore draft</button>
           <button onClick={() => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } setDraftFound(null); }}
             className="rounded-full border border-amber-300 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-800 transition hover:bg-amber-100">Discard it</button>
@@ -433,7 +439,7 @@ export default function ProductNewAdmin({ goTo }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="text-xs font-bold text-neutral-500">Product name *</span>
-                <input value={p.name} onChange={(e) => set({ name: e.target.value, slug: slugify(e.target.value) })}
+                <input value={p.name} onChange={(e) => setP((prev) => ({ ...prev, name: e.target.value, slug: slugTouched ? prev.slug : slugify(e.target.value) }))}
                   className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
                   placeholder="e.g. RegalStep Oxford Formal Shoe" />
               </label>
@@ -446,7 +452,7 @@ export default function ProductNewAdmin({ goTo }) {
               </label>
               <label className="block">
                 <span className="text-xs font-bold text-neutral-500">URL slug — auto-generated, editable</span>
-                <input value={p.slug} onChange={(e) => set({ slug: e.target.value })}
+                <input value={p.slug} onChange={(e) => { setSlugTouched(true); set({ slug: e.target.value }); }}
                   className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm text-neutral-500 outline-none focus:border-red-700" placeholder="auto-from-name" />
               </label>
             </div>

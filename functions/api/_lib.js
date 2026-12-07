@@ -72,14 +72,32 @@ export async function requireAdmin(request, env) {
   return s ? { session: s } : { response: err("Unauthorized", 401) };
 }
 
-/* CSRF guard for mutating requests: custom header must be present (SameSite=Strict cookie already blocks CSRF). */
+/* CSRF guard for mutating requests: SameSite=Strict cookie is the primary defense;
+   here we additionally verify the request Origin/Referer host matches ours and
+   require the custom header (cheap extra check against cross-site form posts). */
 export function csrfOK(request) {
-  return request.headers.get("X-Admin-CSRF") === "1";
+  if (request.headers.get("X-Admin-CSRF") !== "1") return false;
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin") || request.headers.get("Referer");
+  if (!origin) return false; // browsers always send Origin/Referer on same-origin POSTs
+  try { return new URL(origin).host === url.host; } catch { return false; }
+}
+
+/* ── admin audit log: every mutating admin action lands in admin_log ── */
+export async function logAdmin(env, action, target = null, details = null, request = null, actor = "admin") {
+  try {
+    await env.DB.prepare("INSERT INTO admin_log (actor, action, target, details, ip) VALUES (?, ?, ?, ?, ?)")
+      .bind(actor, action, target, details, request ? clientIP(request) : null).run();
+  } catch { /* logging must never break the request */ }
 }
 
 /* ── password hashing: PBKDF2-SHA256 ──
    ADMIN_HASH format: pbkdf2:<iterations>:<salt b64url>:<hash b64url> */
-export async function hashPassword(password, iterations = 100000, saltBytes = null) {
+/* OWASP 2023 recommends 600k iterations for PBKDF2-SHA256. Safe to raise: verifyPassword
+   reads the iteration count from the stored hash, so existing ADMIN_HASH values keep working. */
+export const PBKDF2_ITERATIONS = 600000;
+
+export async function hashPassword(password, iterations = PBKDF2_ITERATIONS, saltBytes = null) {
   const salt = saltBytes || crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256);
@@ -165,7 +183,8 @@ export function productToRow(p) {
     colorName: v.colorName, colorHex: v.colorHex, images: v.images || [], sizes: v.sizes || [],
   }));
   const colors = variants.length ? variants.map((v) => ({ name: v.colorName, hex: v.colorHex })) : p.colors || [];
-  const images = p.images && p.images.length ? p.images : variants[0]?.images || [];
+  /* cover: first image of the first variant that actually HAS images — never a broken cover */
+  const images = p.images && p.images.length ? p.images : (variants.find((v) => v.images && v.images.length)?.images || []);
   return {
     slug: p.slug, name: p.name, brand: p.brand, category: p.category, subcategory: p.subcategory,
     price: Math.round(Number(p.price) || 0), old_price: p.oldPrice ? Math.round(Number(p.oldPrice)) : null,

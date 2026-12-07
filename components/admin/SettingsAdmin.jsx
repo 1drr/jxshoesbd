@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/admin-api";
+import { api, notify } from "@/lib/admin-api";
 
 const CATEGORIES = [
   { key: "men", label: "Men" },
@@ -43,12 +43,25 @@ export default function SettingsAdmin() {
 
   async function save() {
     setBusy(true); setError("");
+    /* client-side mirror of the server bounds (audit M12): freeOver 0 would make everything free */
+    const feeOK = (n) => Number.isInteger(n) && n >= 0 && n <= 1000;
+    let problem = null;
+    if (!feeOK(shipping.dhaka) || !feeOK(shipping.outside)) problem = "Shipping fees must be whole numbers between 0 and 1000 Tk";
+    else if (!Number.isInteger(shipping.freeOver) || shipping.freeOver < 1 || shipping.freeOver > 100000) problem = "Free-shipping threshold must be between Tk 1 and Tk 100000";
+    else if (shipping.freeOver <= shipping.dhaka || shipping.freeOver <= shipping.outside) problem = "Free-shipping threshold should be higher than the flat fees";
+    if (problem) {
+      setError(problem);
+      notify(problem, "error");
+      setBusy(false);
+      return;
+    }
     try {
       await api("/api/settings", { method: "PUT", body: JSON.stringify({ categorySizes, shipping }) });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e) {
       setError(e.message);
+      notify(e.message, "error");
     } finally {
       setBusy(false);
     }

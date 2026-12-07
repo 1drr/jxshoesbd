@@ -8,6 +8,7 @@ import ProductNewAdmin from "./ProductNewAdmin";
 import OrdersAdmin from "./OrdersAdmin";
 import CustomersAdmin from "./CustomersAdmin";
 import SettingsAdmin from "./SettingsAdmin";
+import ToastHost from "./ToastHost";
 
 const NAV = [
   { key: "dashboard", label: "Dashboard", icon: "M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6V11h-6v9Zm0-16v4h6V4h-6Z" },
@@ -73,6 +74,7 @@ export default function AdminApp({ initialSection }) {
   const [checking, setChecking] = useState(true);
   const [section, setSection] = useState(initialSection || "dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [health, setHealth] = useState("checking"); // checking | live | error
 
   useEffect(() => {
     /* deep-link support: /admin/new-product opens the Add Product page directly */
@@ -85,6 +87,27 @@ export default function AdminApp({ initialSection }) {
       .catch(() => setUser(null))
       .finally(() => setChecking(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* session expiry / logout in another tab → show Login, keep section state (audit H2) */
+  useEffect(() => {
+    const onUnauth = () => setUser(null);
+    window.addEventListener("jx-admin-unauth", onUnauth);
+    return () => window.removeEventListener("jx-admin-unauth", onUnauth);
+  }, []);
+
+  /* browser Back stays inside the panel (audit M13): popstate maps the URL back to a section */
+  useEffect(() => {
+    const onPop = () => setSection(SECTION_FOR[window.location.pathname] || "dashboard");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /* header pill reflects real API health instead of hardcoded emerald (audit L20) */
+  useEffect(() => {
+    if (!user) return;
+    setHealth("checking");
+    api("/api/stats").then(() => setHealth("live")).catch(() => setHealth("error"));
+  }, [user]);
 
   function changeSection(key) {
     setSection(key);
@@ -104,7 +127,12 @@ export default function AdminApp({ initialSection }) {
       </div>
     );
   }
-  if (!user) return <Login onDone={() => setUser({ name: "Admin" })} />;
+  if (!user) return (
+    <>
+      <Login onDone={() => setUser({ name: "Admin" })} />
+      <ToastHost />
+    </>
+  );
 
   const current = NAV.find((n) => n.key === section);
 
@@ -156,8 +184,16 @@ export default function AdminApp({ initialSection }) {
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           <h2 className="text-lg font-extrabold tracking-tight text-neutral-950">{section === "new-product" ? "Add New Product" : current?.label}</h2>
-          <span className="ml-auto hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live store data
+          <span
+            className={`ml-auto hidden items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold sm:flex ${
+              health === "live" ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : health === "error" ? "border-red-200 bg-red-50 text-red-700"
+                : "border-neutral-200 bg-neutral-50 text-neutral-500"
+            }`}
+            title={health === "live" ? "Connected to the store database" : health === "error" ? "Store API unreachable" : "Checking store API…"}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${health === "live" ? "bg-emerald-500" : health === "error" ? "bg-red-500" : "bg-neutral-400"} animate-pulse`} />
+            {health === "live" ? "Live store data" : health === "error" ? "Store API offline" : "Connecting…"}
           </span>
         </header>
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
@@ -169,6 +205,7 @@ export default function AdminApp({ initialSection }) {
           {section === "settings" && <SettingsAdmin />}
         </main>
       </div>
+      <ToastHost />
     </div>
   );
 }

@@ -1,5 +1,27 @@
 # Worklog
 
+## 2026-12-07 — Admin fix sprint: all 22 audit findings fixed
+
+**Task (client, Bangla):** "ফিক্স দেম অল" — fix all admin-panel audit findings.
+
+**Work done (server)**
+- H1: `GET /api/settings` now requires admin (settings.js).
+- H2: `lib/admin-api.js` dispatches `jx-admin-unauth` on any 401; AdminApp listens and shows Login while keeping section state.
+- H3: shared `functions/api/products/_shared.js` — one `validate()` for POST/PUT (category allowlist, slug regex, size requirement, cover presence); PUT returns 409 on slug collision instead of raw 500.
+- H4: `migrations/0001_init.sql` exported from production D1 + `migrations/0002_admin_ops.sql` (`admin_log`, `order_attempts`); 0002 already applied to production D1 via the REST API.
+- M5: CSRF guard now checks Origin/Referer host server-side (constant-header check removed).
+- M6: checkout order insert + customer upsert run in one `env.DB.batch()`.
+- M7: `productToRow` cover = first variant WITH images; server rejects products without any image.
+- M8: product delete removes its R2 image keys (best-effort); uploads dedupe by SHA-256 content-hash key.
+- M9: upload magic-byte sniffing (declared type must match content); `/api/img/*` sends `X-Content-Type-Options: nosniff`.
+- M10: every mutating admin action (product create/update/delete, order status/delete, customer delete, settings save) lands in `admin_log`.
+- M11: public `POST /api/orders` rate-limited per IP (5 / 10 min, D1-backed).
+- M12: shipping config bounds (fees 0–1000, freeOver 1–100000 and above flat fees) server + client.
+- M13: AdminApp handles `popstate` so browser Back navigates inside the panel.
+- L16: order number 6 chars + UNIQUE-collision retry; L17: dashboard 7-day chart zero-filled + revenue period label; L18: slug no longer clobbered while typing the name (slugTouched); L19: client-side upload pre-check; L20: header pill reflects real API health; L21: PBKDF2 default raised to 600k (verification stays backwards-compatible with the stored hash); L22: customers Load-more pagination + descTouched reset + draft-banner size-chart warning; L14/L15: toast + confirm-dialog system (ToastHost) replaces alert/confirm, modals get Escape-to-close + background scroll lock.
+
+**Verification:** `npm run build` (static export), all endpoints re-checked; live probes after deploy.
+
 ## 2026-12-07 — Push, production deploy + verification, admin panel audit
 
 **Task (client, Bangla):** push; verify Cloudflare deployment; audit the whole admin panel and list all problems.

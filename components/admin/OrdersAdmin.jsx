@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, tk, STATUS_COLORS, STATUS_LABEL } from "@/lib/admin-api";
+import { api, tk, STATUS_COLORS, STATUS_LABEL, notify, confirmDialog } from "@/lib/admin-api";
 
 const NEXT_STATUS = { pending: ["confirmed", "cancelled"], confirmed: ["shipped", "cancelled"], shipped: ["delivered", "cancelled"], delivered: [], cancelled: [] };
 
@@ -24,17 +24,29 @@ export default function OrdersAdmin() {
       const { order } = await api(`/api/orders/${o.id}`, { method: "PATCH", body: JSON.stringify({ status }) });
       setOrders((prev) => prev.map((x) => (x.id === order.id ? order : x)));
       setSelected((s) => (s?.id === order.id ? order : s));
-    } catch (e) { alert(e.message); }
+      notify(`Order ${o.order_no} marked ${STATUS_LABEL[status].toLowerCase()}`, "success");
+    } catch (e) { notify(e.message, "error"); }
   }
 
   async function remove(o) {
-    if (!confirm(`Delete order ${o.order_no}? This cannot be undone.`)) return;
+    const ok = await confirmDialog(`Delete order ${o.order_no}? This cannot be undone.`, { danger: true, action: "Delete", title: "Delete order" });
+    if (!ok) return;
     try {
       await api(`/api/orders/${o.id}`, { method: "DELETE" });
       setOrders((prev) => prev.filter((x) => x.id !== o.id));
       setSelected(null);
-    } catch (e) { alert(e.message); }
+      notify(`Order ${o.order_no} deleted`, "success");
+    } catch (e) { notify(e.message, "error"); }
   }
+
+  /* drawer: Escape closes, background scroll is locked (audit L15) */
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e) => { if (e.key === "Escape") setSelected(null); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [selected]);
 
   if (error) return <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
   if (!orders) return <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />;

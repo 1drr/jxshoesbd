@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, uploadImages, tk } from "@/lib/admin-api";
+import { api, uploadImages, tk, notify, confirmDialog } from "@/lib/admin-api";
 import {
   BRANDS, CATEGORIES, CAT_LABEL, BADGES, PRESET_COLORS,
   slugify, buildPayload,
@@ -162,8 +162,10 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
       const payload = buildPayload(p);
       if (isEdit) {
         await api(`/api/products/${p.id}`, { method: "PUT", body: JSON.stringify(payload) });
+        notify("Changes saved — live on the storefront", "success");
       } else {
         await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
+        notify("Product published", "success");
       }
       onSaved();
     } catch (e) {
@@ -171,6 +173,14 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
       setBusy(false);
     }
   }
+
+  /* editor modal: Escape closes, background scroll is locked (audit L15) */
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-0 sm:p-6">
@@ -318,18 +328,21 @@ export default function ProductsAdmin({ goTo }) {
   useEffect(() => { load(); }, []);
 
   async function remove(p) {
-    if (!confirm(`Delete "${p.name}" from the store permanently?`)) return;
+    const ok = await confirmDialog(`Delete "${p.name}" from the store permanently? Its uploaded images are removed too.`, { danger: true, action: "Delete", title: "Delete product" });
+    if (!ok) return;
     try {
       await api(`/api/products/${p.id}`, { method: "DELETE" });
       setProducts((prev) => prev.filter((x) => x.id !== p.id));
-    } catch (e) { alert(e.message); }
+      notify(`"${p.name}" deleted`, "success");
+    } catch (e) { notify(e.message, "error"); }
   }
 
   async function toggleActive(p) {
     try {
       const { product } = await api(`/api/products/${p.id}`, { method: "PUT", body: JSON.stringify({ ...p, active: !p.active }) });
       setProducts((prev) => prev.map((x) => (x.id === product.id ? product : x)));
-    } catch (e) { alert(e.message); }
+      notify(`"${p.name}" is now ${product.active ? "live" : "hidden"}`, "success");
+    } catch (e) { notify(e.message, "error"); }
   }
 
   async function duplicate(p) {
@@ -345,8 +358,9 @@ export default function ProductsAdmin({ goTo }) {
         variants: (p.variants || []).map((v) => ({ ...v, images: [...(v.images || [])] })),
       };
       await api("/api/products", { method: "POST", body: JSON.stringify(buildPayload(copy)) });
+      notify(`Duplicate created as a hidden draft — edit & publish it when ready`, "success");
       load();
-    } catch (e) { alert(e.message); } finally { setDuplicating(false); }
+    } catch (e) { notify(e.message, "error"); } finally { setDuplicating(false); }
   }
 
   const list = useMemo(

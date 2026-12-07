@@ -30,7 +30,15 @@ export default function DashboardAdmin({ goTo }) {
   if (!data) return <div className="h-24 animate-pulse rounded-xl bg-neutral-200" />;
 
   const { stats, recent } = data;
-  const maxDay = Math.max(1, ...(stats.last7 || []).map((d) => d.amt));
+  /* zero-fill: show all 7 days even with no orders (audit L17) — no misleading gaps */
+  const byDay = Object.fromEntries((stats.last7 || []).map((d) => [d.day, d]));
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    last7.push(byDay[key] || { day: key, n: 0, amt: 0 });
+  }
+  const maxDay = Math.max(1, ...last7.map((d) => d.amt));
 
   return (
     <div className="space-y-6">
@@ -48,7 +56,7 @@ export default function DashboardAdmin({ goTo }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
         <StatCard label="Active products" value={stats.products} />
         <StatCard label="Total orders" value={stats.orders} sub={`${stats.pending || 0} pending`} />
-        <StatCard label="Revenue" value={tk(stats.revenue)} tone="green" sub="Excludes cancelled orders" />
+        <StatCard label="Revenue" value={tk(stats.revenue)} tone="green" sub="All-time · excludes cancelled" />
         <StatCard label="Needs action" value={stats.pending || 0} tone="red" sub="Pending orders" />
       </div>
 
@@ -57,19 +65,18 @@ export default function DashboardAdmin({ goTo }) {
         <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-3">
           <p className="text-sm font-extrabold text-neutral-950">Orders — last 7 days</p>
           <div className="mt-4 flex h-36 gap-2">
-            {(stats.last7?.length ? stats.last7 : []).map((d) => (
+            {last7.map((d) => (
               <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                 <div className="flex w-full flex-1 items-end">
                   <div
-                    className="w-full rounded-t-md bg-red-700/80 transition-all"
-                    style={{ height: `${Math.max(6, (d.amt / maxDay) * 100)}%` }}
+                    className={`w-full rounded-t-md transition-all ${d.amt ? "bg-red-700/80" : "bg-neutral-200"}`}
+                    style={{ height: d.amt ? `${Math.max(6, (d.amt / maxDay) * 100)}%` : "6px" }}
                     title={`${d.n} orders · ${tk(d.amt)}`}
                   />
                 </div>
                 <span className="text-[10px] text-neutral-400">{d.day?.slice(5)}</span>
               </div>
             ))}
-            {!stats.last7?.length && <p className="text-sm text-neutral-400">No orders yet — charts appear after the first order.</p>}
           </div>
         </div>
 
