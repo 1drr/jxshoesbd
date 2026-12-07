@@ -143,9 +143,13 @@ export async function logAdmin(env, action, target = null, details = null, reque
 
 /* ── password hashing: PBKDF2-SHA256 ──
    ADMIN_HASH format: pbkdf2:<iterations>:<salt b64url>:<hash b64url> */
-/* OWASP 2023 recommends 600k iterations for PBKDF2-SHA256. Safe to raise: verifyPassword
-   reads the iteration count from the stored hash, so existing ADMIN_HASH values keep working. */
-export const PBKDF2_ITERATIONS = 600000;
+/* Cloudflare Workers caps PBKDF2 iterations at 100,000 in the production runtime
+   (workerd enforces it only on Cloudflare, local dev is unbounded — a 600k hash
+   throws 1101 there). verifyPassword reads the count from each stored hash, so
+   hashes created with other iteration counts (e.g. the deployed ADMIN_HASH) keep
+   verifying fine. 100k PBKDF2-SHA256 with a 16-byte random salt remains the
+   strongest option available inside the Workers runtime. */
+export const PBKDF2_ITERATIONS = 100000;
 
 export async function hashPassword(password, iterations = PBKDF2_ITERATIONS, saltBytes = null) {
   const salt = saltBytes || crypto.getRandomValues(new Uint8Array(16));

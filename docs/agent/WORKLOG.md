@@ -87,3 +87,6 @@
 
 **Deployment note**
 - Requires `wrangler d1 migrations apply jxshoes-db --remote` before/with the next deploy; Cloudflare Pages env already has `SESSION_SECRET`.
+
+### Follow-up: production PBKDF2 fix (same day)
+- Live smoke test caught 1101 errors on `POST /api/auth/register`: Cloudflare's production runtime caps PBKDF2 at 100,000 iterations (local workerd is unbounded, which is why local E2E passed). `PBKDF2_ITERATIONS` 600000 → 100000; `verifyPassword` already reads the count from each stored hash, so existing ADMIN_HASH verification is unaffected. Redeployed; live register/session/login/my-orders all 200.
