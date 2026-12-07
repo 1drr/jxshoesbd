@@ -6,21 +6,19 @@ import { cx } from "@/lib/format";
 import { IconArrowRight } from "./Icons";
 
 /*
- * Hero — full-width campaign banner carousel in the style of batabd.com & apex4u.com.
- * Each slide: real studio photo of a model's feet wearing a shoe type, and the slide
- * background is sampled from that photo's own studio backdrop so photo & banner blend
- * seamlessly (Bata-style), with bold uppercase campaign copy (Apex-style).
- * Controls: dash indicators + play/pause pill (Bata), edge arrows (hover), touch swipe.
+ * Hero — Bata-style full-bleed campaign carousel (batabd.com idiom):
+ * every slide is an edge-to-edge studio shot with the shoe in focus and the
+ * campaign copy overlaid on a scrim. Art direction via <picture>: a tall
+ * 720×1440 crop on phones, a wide 1440×720 crop on md+ screens.
+ * Controls: one floating bottom-center pill — prev arrow, dash indicators,
+ * pause, next arrow (safe-area aware). Swipe + keyboard arrows still work.
+ * Slide images are generated studio shots (no baked-in text); copy is HTML.
  */
 
 const SLIDES = [
   {
     id: "sneakers",
-    img: "/hero/sneakers.jpg",
-    alt: "Model's feet in white and red chunky sneakers on a terracotta backdrop",
-    photoBg: "#b9825f",
-    slideBg: "#dfbaa7",
-    dark: true,
+    alt: "White and red chunky retro sneakers floating over a warm terracotta studio backdrop",
     accent: "#ec1e24",
     chip: "New Season Drop",
     title: "EVERY STEP,\nA STATEMENT",
@@ -32,11 +30,7 @@ const SLIDES = [
   },
   {
     id: "heels",
-    img: "/hero/heels.jpg",
-    alt: "Model's feet in elegant party heels on a rosewood backdrop",
-    photoBg: "#76483f",
-    slideBg: "#53322c",
-    dark: false,
+    alt: "Red suede stiletto party heels on a rich rosewood studio backdrop",
     accent: "#f472b6",
     chip: "Trending Now",
     title: "MADE TO\nTURN HEADS",
@@ -45,11 +39,7 @@ const SLIDES = [
   },
   {
     id: "formal",
-    img: "/hero/formal.jpg",
-    alt: "Model's feet in polished leather formal shoes on a teal backdrop",
-    photoBg: "#4092ab",
-    slideBg: "#2d6678",
-    dark: false,
+    alt: "Polished dark brown leather oxford shoes on a deep teal studio backdrop",
     accent: "#38bdf8",
     chip: "Office Icons",
     title: "OWN THE\nBOARDROOM",
@@ -58,11 +48,7 @@ const SLIDES = [
   },
   {
     id: "kids",
-    img: "/hero/kids.jpg",
-    alt: "Kid's feet wearing colourful sneakers on a green backdrop",
-    photoBg: "#45937f",
-    slideBg: "#316759",
-    dark: false,
+    alt: "Small blue and yellow kids' sneakers on a fresh green studio backdrop",
     accent: "#fbbf24",
     chip: "Back to School",
     title: "BUILT FOR\nPLAYTIME",
@@ -71,11 +57,7 @@ const SLIDES = [
   },
   {
     id: "sandals",
-    img: "/hero/sandals.jpg",
-    alt: "Model's feet in strappy summer sandals on a dusty rose backdrop",
-    photoBg: "#ab777a",
-    slideBg: "#d1b4b6",
-    dark: true,
+    alt: "Beige women's strappy flat sandals on a dusty rose studio backdrop",
     accent: "#a855f7",
     chip: "Summer '26",
     title: "FEEL THE\nBREEZE",
@@ -84,11 +66,7 @@ const SLIDES = [
   },
   {
     id: "running",
-    img: "/hero/running.jpg",
-    alt: "Runner's feet in lightweight sports shoes on a warm taupe backdrop",
-    photoBg: "#9d8d76",
-    slideBg: "#c7c0b4",
-    dark: true,
+    alt: "Grey and orange lightweight running shoes on a warm slate studio backdrop",
     accent: "#f97316",
     chip: "Performance",
     title: "RUN FURTHER,\nFASTER",
@@ -106,133 +84,73 @@ const TRUST = [
 
 function Chevron({ dir }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {dir === "left" ? <path d="m15 5-7 7 7 7" /> : <path d="m9 5 7 7-7 7" />}
     </svg>
   );
 }
 
-/* responsive hero photo: 480w variant for phones, 864w for tablets/desktop */
-function imgSrcSet(s) {
-  return `/hero/${s.id}-480w.jpg 480w, ${s.img} 864w`;
-}
-const IMG_SIZES = "(max-width: 767px) 100vw, 50vw";
-
-function ctaClasses(s, { mobile = false } = {}) {
-  const size = mobile ? "px-5 py-2.5 text-xs" : "px-6 py-3 text-[13px]";
-  const base = `group/cta inline-flex items-center gap-2 rounded-full ${size} font-bold uppercase tracking-[0.08em] transition`;
-  if (s.dark) {
-    return { primary: `${base} bg-neutral-950 text-white hover:bg-red-700`, secondary: `${base} border border-neutral-950/40 text-neutral-950 hover:border-neutral-950 hover:bg-neutral-950 hover:text-white` };
-  }
-  return { primary: `${base} bg-white text-neutral-950 shadow-lg hover:bg-neutral-100`, secondary: `${base} border border-white/60 text-white hover:bg-white/10` };
-}
+const FIRST = "sneakers"; /* eager + high priority: the LCP slide */
 
 function Slide({ s, active }) {
-  const photoLeft = SLIDES.indexOf(s) % 2 === 0; /* even slides: photo left, text right */
-  const bg = `linear-gradient(to ${photoLeft ? "right" : "left"}, ${s.photoBg} 0%, ${s.slideBg} 78%)`;
-  const c = ctaClasses(s);
-
   return (
     <div
-      className={cx("relative w-full shrink-0", active ? "" : "pointer-events-none")}
-      style={{ background: bg }}
+      className={cx("hero-stage relative w-full shrink-0 overflow-hidden bg-neutral-200", active ? "" : "pointer-events-none")}
       role="group"
       aria-roledescription="slide"
       aria-label={`${s.chip}: ${s.title.replace("\n", " ")}`}
       aria-hidden={!active}
     >
-      {/* ── desktop layout ── */}
-      <div className="hero-stage mx-auto hidden max-w-[1500px] md:grid md:grid-cols-2">
-        {/* photo */}
-        <div className={cx("relative overflow-hidden", photoLeft ? "order-1" : "order-2")}>
-          <img
-            src={s.img}
-            srcSet={imgSrcSet(s)}
-            sizes={IMG_SIZES}
-            alt={s.alt}
-            loading={s.id === "sneakers" ? "eager" : "lazy"}
-            fetchPriority={s.id === "sneakers" ? "high" : undefined}
-            decoding="async"
-            draggable={false}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        </div>
-        {/* copy */}
-        <div className={cx("hidden flex-col justify-center md:flex", photoLeft ? "order-2 pl-10 pr-8 lg:pl-20 lg:pr-16" : "order-1 pl-8 pr-10 lg:pl-16 lg:pr-20")}>
-          <div key={`${s.id}-d`} className="animate-fade-up flex flex-col items-start">
-            <p
-              className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] backdrop-blur-sm"
-              style={{ backgroundColor: "rgba(255,255,255,0.16)", color: s.dark ? "#1c1208" : "#fff" }}
-            >
+      {/* full-bleed art-directed photo: tall crop on phones, wide crop on md+ */}
+      <picture>
+        <source media="(max-width: 767px)" srcSet={`/hero/${s.id}-tall.jpg`} width="720" height="1440" />
+        <img
+          src={`/hero/${s.id}-wide.jpg`}
+          width="1440"
+          height="720"
+          alt={s.alt}
+          loading={s.id === FIRST ? "eager" : "lazy"}
+          fetchPriority={s.id === FIRST ? "high" : undefined}
+          decoding="async"
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </picture>
+
+      {/* legibility scrims: side fade where the copy sits + bottom vignette for the pill */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent max-md:bg-gradient-to-t max-md:from-black/75 max-md:via-black/40" aria-hidden="true" />
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/45 to-transparent max-md:h-20" aria-hidden="true" />
+
+      {/* copy overlay — left-centered on desktop, bottom-anchored above the pill on phones */}
+      <div className="absolute inset-y-0 left-0 flex items-center md:w-[46%] lg:w-[42%]">
+        <div className="w-full px-5 pb-[calc(4.25rem+env(safe-area-inset-bottom))] max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:px-10 md:pb-10 lg:pl-16">
+          <div key={s.id} className="animate-fade-up flex flex-col items-start">
+            <p className="hero-chip inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-sm md:px-3.5 md:py-1.5 md:text-[11px]">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
               {s.chip}
             </p>
-            <h2
-              className={cx(
-                "mt-5 whitespace-pre-line text-[clamp(30px,4.6vw,62px)] font-extrabold uppercase leading-[1.02] tracking-tight",
-                s.dark ? "text-neutral-950" : "text-white"
-              )}
-              style={s.dark ? undefined : { textShadow: "0 2px 18px rgba(0,0,0,0.22)" }}
-            >
+            <h2 className="hero-title mt-3 whitespace-pre-line font-extrabold uppercase leading-[1.04] tracking-tight text-white md:mt-5">
               {s.title}
             </h2>
-            <p className={cx("mt-4 max-w-md text-[15px] font-semibold leading-relaxed", s.dark ? "text-neutral-950/75" : "text-white/90")}>
+            <p className="hero-sub mt-2.5 max-w-md font-semibold leading-relaxed text-white/90 md:mt-4">
               {s.sub}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="hero-ctas mt-4 flex flex-wrap items-center gap-2.5 md:mt-7 md:gap-3">
               {s.ctas.map((cta) => (
-                <Link key={cta.label} href={cta.href} className={cta.primary ? c.primary : c.secondary} tabIndex={active ? 0 : -1}>
+                <Link
+                  key={cta.label}
+                  href={cta.href}
+                  tabIndex={active ? 0 : -1}
+                  className={
+                    cta.primary
+                      ? "group/cta inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-neutral-950 shadow-lg transition hover:bg-red-700 hover:text-white md:px-6 md:py-3 md:text-[13px]"
+                      : "group/cta inline-flex items-center gap-2 rounded-full border border-white/60 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:bg-white/10 md:px-6 md:py-3 md:text-[13px]"
+                  }
+                >
                   {cta.label}
-                  <IconArrowRight className="h-4 w-4 transition group-hover/cta:translate-x-0.5" />
+                  <IconArrowRight className="h-3.5 w-3.5 transition group-hover/cta:translate-x-0.5 md:h-4 md:w-4" />
                 </Link>
               ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── mobile layout ── */}
-      <div className="md:hidden">
-        {/* portrait photos keep the shoes in frame: 4:3 crop on phones with a
-            slight downward bias, shorter 16:9 bottom-biased crop in landscape */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden landscape:aspect-[16/9]">
-          <img
-            src={s.img}
-            srcSet={imgSrcSet(s)}
-            sizes={IMG_SIZES}
-            alt={s.alt}
-            loading={s.id === "sneakers" ? "eager" : "lazy"}
-            fetchPriority={s.id === "sneakers" ? "high" : undefined}
-            decoding="async"
-            draggable={false}
-            className="absolute inset-0 h-full w-full object-cover object-[center_65%] landscape:object-bottom"
-          />
-        </div>
-        <div className="px-5 pb-16 pt-7 sm:px-8">
-          <div key={`${s.id}-m`} className="animate-fade-up flex flex-col items-start">
-            <p
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em]"
-              style={{ backgroundColor: "rgba(255,255,255,0.22)", color: s.dark ? "#1c1208" : "#fff" }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
-              {s.chip}
-            </p>
-            <h2 className={cx("mt-3 whitespace-pre-line text-[clamp(27px,7.4vw,36px)] font-extrabold uppercase leading-[1.05] tracking-tight", s.dark ? "text-neutral-950" : "text-white")}>
-              {s.title}
-            </h2>
-            <p className={cx("mt-2.5 text-[13px] font-semibold leading-relaxed", s.dark ? "text-neutral-950/70" : "text-white/90")}>
-              {s.sub}
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {s.ctas.map((cta) => {
-                const cm = ctaClasses(s, { mobile: true });
-                return (
-                  <Link key={cta.label} href={cta.href} className={cta.primary ? cm.primary : cm.secondary} tabIndex={active ? 0 : -1}>
-                    {cta.label}
-                    <IconArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                );
-              })}
             </div>
           </div>
         </div>
@@ -264,7 +182,7 @@ export default function Hero() {
 
   return (
     <section
-      className="relative overflow-hidden bg-neutral-100"
+      className="relative overflow-hidden bg-neutral-200"
       aria-roledescription="carousel"
       aria-label="Featured collections"
       onKeyDown={(e) => {
@@ -281,7 +199,7 @@ export default function Hero() {
         touchX.current = null;
       }}
     >
-      <div className="group relative">
+      <div className="relative">
         {/* track */}
         <div
           className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
@@ -292,45 +210,46 @@ export default function Hero() {
           ))}
         </div>
 
-        {/* edge arrows (desktop, on hover) */}
-        <button
-          onClick={prev} aria-label="Previous slide" tabIndex={-1}
-          className="absolute left-4 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-950 opacity-0 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] backdrop-blur transition hover:bg-white focus-visible:opacity-100 md:flex [.group:hover_&]:opacity-100"
-        >
-          <Chevron dir="left" />
-        </button>
-        <button
-          onClick={next} aria-label="Next slide" tabIndex={-1}
-          className="absolute right-4 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-950 opacity-0 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] backdrop-blur transition hover:bg-white focus-visible:opacity-100 md:flex [.group:hover_&]:opacity-100"
-        >
-          <Chevron dir="right" />
-        </button>
-
-        {/* dash indicators + pause — Bata-style pill (safe-area aware) */}
-        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-white/75 px-3.5 py-2 shadow-[0_10px_26px_-10px_rgba(0,0,0,0.4)] backdrop-blur sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))]">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.id}
-              onClick={() => go(i)}
-              aria-label={`Go to slide ${i + 1} — ${s.chip}`}
-              aria-current={i === idx}
-              className={cx(
-                "h-1.5 rounded-full transition-all duration-300",
-                i === idx ? "w-7 bg-neutral-950" : "w-4 bg-neutral-950/30 hover:bg-neutral-950/60"
-              )}
-            />
-          ))}
-          <span className="mx-0.5 h-3.5 w-px bg-neutral-950/15" aria-hidden="true" />
+        {/* Bata-style floating pill: prev · dashes · pause · next (safe-area aware) */}
+        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/55 px-2 py-1.5 text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.55)] backdrop-blur-md sm:gap-2 sm:px-2.5">
+          <button
+            onClick={prev}
+            aria-label="Previous slide"
+            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
+          >
+            <Chevron dir="left" />
+          </button>
+          <div className="flex items-center gap-1.5 px-0.5" role="tablist" aria-label="Slides">
+            {SLIDES.map((s, i) => (
+              <button
+                key={s.id}
+                onClick={() => go(i)}
+                aria-label={`Go to slide ${i + 1} — ${s.chip}`}
+                aria-current={i === idx}
+                className={cx(
+                  "h-1.5 rounded-full transition-all duration-300",
+                  i === idx ? "w-7 bg-white" : "w-3.5 bg-white/40 hover:bg-white/70"
+                )}
+              />
+            ))}
+          </div>
           <button
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Play carousel" : "Pause carousel"}
-            className="flex h-5 w-5 items-center justify-center text-neutral-950 transition hover:scale-110"
+            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
           >
             {paused ? (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
             ) : (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
             )}
+          </button>
+          <button
+            onClick={next}
+            aria-label="Next slide"
+            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
+          >
+            <Chevron dir="right" />
           </button>
         </div>
       </div>

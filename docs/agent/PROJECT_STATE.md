@@ -1,37 +1,39 @@
 # Project State
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-07 (after hero redesign session)
 
 ## Done
 
 - Storefront fully functional on static fallback catalog; dev server runs clean (`next dev`, port 3000).
-- Hero responsive overhaul complete and verified (see WORKLOG 2026-12-07): all 10 target viewports zero-overflow, landscape phones handled, build passes.
-- Docs baseline exists (this tree).
+- Hero responsive overhaul complete and verified (WORKLOG 2026-12-07): zero overflow, landscape handled.
+- Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07, "Hero redesign" entry): 12 AI-generated studio images (6 slides × wide 1536×768 / tall 768×1536), `<picture>` art direction, scrim + HTML overlay copy, floating control pill. Verified: `npm run build` passes, zero horizontal overflow at 320/390/844×390/768/1280, contact-sheet QA of all images.
+- Docs baseline exists and was updated for the redesign (`docs/design/sections/home-hero.md`, this file, WORKLOG).
 
 ## In progress / stopping point
 
-- Nothing mid-change. Last commit point: hero responsive overhaul (local commit on this branch; **not pushed** — push awaits client approval per charter §16).
+- Nothing mid-change. Last commit: hero redesign (local on `main`; **not pushed** — push awaits client approval per charter §16).
+- Earlier session's "not pushed" note was stale: commits up to `8a92cea` are already on GitHub `main` (verified by cloning).
 
-## Coverage ledger (§3.4) — honest state
+## Coverage ledger (§3.4)
 
-- `read` (full): `components/Hero.jsx`, `app/page.jsx`, `app/globals.css`, `app/layout.jsx`, `components/ProductCard.jsx`, `components/ProductCarousel.jsx` (target lines), `package.json`, `wrangler.toml`, `.gitignore`, header top section.
-- `read` (partial): `components/Header.jsx` (positioning/heights only), `components/ProductCarousel.jsx` (header row + tab markup).
-- `inventoried only`: remaining ~60 project files (names + purpose from tree and imports; not yet read line-by-line).
-- **Claim: no full understanding of the whole repo yet.** A §3.4 complete audit is the prerequisite for any structural refactor; not needed for component-scoped work like the hero.
+- **Full repo audit complete** (2026-12-07, this session): 110/110 files accounted — 91 project-authored files read line-by-line, 17 binaries inventoried, `package-lock.json` versions extracted, LICENSE identified (AGPL-3.0). Ledger in the 2026-12-07 Start Report.
+- All 22 admin-audit fixes verified present in code during the audit; production headers + endpoints probed live (all green).
+
+## Findings from the full audit (open items, client to prioritize)
+
+- **Medium:** fallback catalog `data/products.js` still hotlinks `z-cdn.chatglm.cn` images (works, but third-party dependency); client shipping estimate hardcoded 80/2000 while server reads D1 settings (can misquote if fees change); `scripts/gen-routes.mjs` hardcodes absolute paths.
+- **Low:** About-page invented stats lack a demo disclaimer; dead `href="#"` links (login/register/footer/ProductDetail); string-interpolated (allowlisted) status filter in `functions/api/orders/index.js`; `_headers` uses C-style comments in a splat-based format (works, fragile).
+- **Ops:** client credentials (GitHub PAT, Cloudflare token, R2 keys) were shared in chat — recorded nowhere in the repo; rotation recommended.
 
 ## Next
 
-1. (If approved) push branch / merge to `main` and deploy.
-2. Complete §3.4 repo audit and finish `docs/deployment.md` (needs Cloudflare project access — D1 id + R2 bucket are in `wrangler.toml`; API token held by client, never commit it).
-3. Real-device test pass (iPhone Safari + Android Chrome): notch/safe-area check of the indicator pill, swipe feel, `svh` behavior with dynamic toolbars.
-4. Optional: mobile drawer hero-adjacent polish, `next/image` evaluation for product cards (would add sharp/optimizer cost on CF Pages — evaluate before adopting).
-
-## Blockers / open questions
-
-- Client approval required for: push to GitHub, any Cloudflare deploy (§16).
-- Client confirmation that docs/design inferences (DESIGN_PHILOSOPHY.md) match their intent.
+1. (If approved) push `main` with the hero redesign; deploy `npm run build` output to Cloudflare Pages (worklog has the command).
+2. The audit fix batch (3 Medium + Low sweep) — client decides order.
+3. Real-device pass of the new hero (iPhone Safari + Android Chrome): swipe feel, safe-area pill, `svh` behavior with dynamic toolbars.
+4. Write `docs/deployment.md` (needs Cloudflare project access; API token held by client, never committed).
 
 ## Warnings
 
-- Credentials visible in the conversation (GitHub PAT, Cloudflare token, R2 keys) — they are recorded nowhere in the repo; recommend rotation since they were shared in chat.
-- `public/_routes.json` is generated; regenerate via `scripts/gen-routes.mjs` after route changes.
+- `public/_routes.json` is generated; regenerate via `scripts/gen-routes.mjs` after route changes (note its absolute-path assumption).
+- Never run `npm run build` while `next dev` is live — both write `.next/` and the dev server corrupts (MODULE_NOT_FOUND). Stop dev first.
+- Hero images are AI-generated: visually re-QA any regenerated batch before deploy (see `docs/design/sections/home-hero.md` for the regeneration workflow and the image-size rule).

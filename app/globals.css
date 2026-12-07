@@ -44,13 +44,45 @@ body {
   animation: fade-up 0.5s ease-out both;
 }
 
-/* ── hero stage ───────────────────────────────────────────────
-   Desktop (md+) stage height: fluid between 460px and 600px, following the
-   viewport width so the two-column composition scales without dead space.
-   Short landscape screens (phones in landscape hitting the md layout):
-   compress to the viewport so the trust strip stays reachable. */
+/* ── hero stage (Bata-style full-bleed carousel) ──────────────
+   Phones: immersive near-viewport stage (photo crop is the tall 720×1440
+   variant via <picture> art direction in components/Hero.jsx).
+   Desktop (md+): fluid 460–600px following the viewport width.
+   Landscape phones get a shorter stage; short-landscape desktops compress
+   the copy (class-based, no structural selectors) instead of clipping. */
 .hero-stage {
-  height: clamp(460px, 46vw, 600px);
+  height: clamp(480px, 74svh, 660px);
+}
+
+@media (max-width: 767px) and (orientation: landscape) {
+  .hero-stage {
+    height: clamp(320px, 70svh, 440px);
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-stage {
+    height: clamp(460px, 46vw, 600px);
+  }
+}
+
+/* hero typography — fluid, class-based so short-landscape overrides are explicit */
+.hero-title {
+  font-size: clamp(27px, 7.4vw, 36px);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+}
+.hero-sub {
+  font-size: 13px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+}
+
+@media (min-width: 768px) {
+  .hero-title {
+    font-size: clamp(30px, 4.6vw, 62px);
+  }
+  .hero-sub {
+    font-size: 15px;
+  }
 }
 
 @media (min-width: 768px) and (orientation: landscape) and (max-height: 560px) {
@@ -58,27 +90,20 @@ body {
      sticky header (~96px) and the fold; compress type instead of clipping */
   .hero-stage {
     height: calc(100svh - 96px);
-    min-height: 280px;
+    min-height: 300px;
   }
-  .hero-stage .animate-fade-up {
-    padding-bottom: 1.5rem;
-  }
-  .hero-stage .animate-fade-up h2 {
-    margin-top: 0.6rem;
+  .hero-stage .hero-title {
     font-size: clamp(22px, 3.2vw, 34px);
   }
-  .hero-stage .animate-fade-up > p + p {
-    margin-top: 0.5rem;
+  .hero-stage .hero-sub {
     font-size: 13px;
+    margin-top: 0.5rem;
   }
-  .hero-stage .animate-fade-up > div {
+  .hero-stage .hero-ctas {
     margin-top: 1rem;
-  }
-  /* keep both CTAs on one row so they clear the indicator pill */
-  .hero-stage .animate-fade-up > div {
     gap: 0.5rem;
   }
-  .hero-stage .animate-fade-up > div a {
+  .hero-stage .hero-ctas a {
     padding-inline: 1rem;
     font-size: 11px;
   }

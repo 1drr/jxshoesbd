@@ -1,5 +1,21 @@
 # Worklog
 
+## 2026-12-07 — Hero redesign: Bata-style full-bleed campaign carousel
+
+**Task (client, Bangla):** "এই অংশটা আরো বেশি আধুনিক হোক। প্রয়োজনে জুতাকে ফোকাস করে ছবি জেনারেট করে batabd.comএর আদলে করা হোক" — modernize the home hero (screenshot pointed at the mobile hero), batabd.com-style, with generated shoe-focused imagery.
+
+**Work done**
+- Reference captured live: batabd.com hero at mobile + desktop — edge-to-edge campaign image, copy on the artwork, floating bottom-center control pill. Our version keeps that idiom but renders copy as HTML on a scrim (a11y/SEO; artwork stays text-free).
+- 12 AI-generated studio images (6 slides × wide 1536×768 for md+, tall 768×1536 for phones) via the z-ai image API called through the SDK directly — the CLI rejects custom sizes, the real backend rule is: both sides multiple of 32, 512–2880px, ≤2²² px (1440×720 is invalid: 720 is not a multiple of 32).
+- Contact-sheet QA of batch 1 caught 6 images with baked-in text or brand-lookalike logos (learned: "negative space for headline text" in the prompt *invites* typography) → regenerated with hard no-typography/unbranded/one-pair prompts (scripts/gen-hero-v2.mjs).
+- `components/Hero.jsx` rewritten: full-bleed slides, `<picture>` art direction, scrim + overlay copy, one floating pill (prev · dash indicators · pause · next), swipe/keyboard/autoplay/reduced-motion/aria behavior preserved; inactive slides keep `aria-hidden` + CTA `tabIndex` gating.
+- `app/globals.css` hero block rewritten: immersive phone stage (74svh), shorter landscape-phone stage, md+ 46vw fluid stage; class-based fluid typography (`.hero-title`, `.hero-sub`) — replaces the old structural selectors, which never actually matched (`> p + p` could not match across the h2).
+- Docs updated: `docs/design/sections/home-hero.md` rewritten (new design + image-regeneration guide incl. the size rule).
+
+**Verification:** `npm run build` (55 static pages), Playwright screenshots at 390 portrait / 844×390 landscape / 1280 desktop with zero horizontal overflow, contact-sheet visual QA of all 12 images.
+
+**Decisions:** uniform white overlay text on scrim (replaces per-slide light/dark text); old portrait hero photos removed from `public/hero/` after the switch (recoverable from git history); slide ids unchanged so `_routes.json`/catalog references are untouched.
+
 ## 2026-12-07 — Admin fix sprint: all 22 audit findings fixed
 
 **Task (client, Bangla):** "ফিক্স দেম অল" — fix all admin-panel audit findings.
