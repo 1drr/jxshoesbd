@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-08 (i) — brand + SEO pass rebased onto the new-account migration; pending the client-gated push to `main` + deploy to `jxshoesbd-com` after the final green test run
+**Last updated:** 2026-12-08 (i) — PUSHED to GitHub (`efdbc1e`) + DEPLOYED to production (`ef15192b`, jxshoesbd-com); prod-verify 12/12 on https://jxshoesbd.com; SEO features live-verified (title, canonical, OG, favicon set, robots, sitemap); footer admin link gone from live HTML
 
 ## Done
 
@@ -10,7 +10,7 @@
 
 ## In progress / stopping point
 
-- Nothing mid-change. Branch `agent/discovery-20261208` rebased onto `origin/main` (2208db3) and holds (i); production = `jxshoesbd.com` on the new account (deployment `98b027ae`), data clean (32 products, 2 seeded orders, settings untouched), R2 = exactly 58 objects.
+- Nothing mid-change. GitHub `main` = `efdbc1e` = deployed code (`ef15192b`). Production `jxshoesbd.com` data clean (32 products, 2 orders), R2 = 58 objects. Note: local `wrangler.toml` now targets the new-account D1 id, so the local preview needs migrations + seed re-applied once after rebasing onto the migration commit.
 - Client approved push to `main` + deploy conditional on the full local test suite being green (E2E 102/102 ×3 runs, hero ALL-OK, clean builds).
 - Credentials shared in chat (GitHub PAT, Cloudflare tokens, R2 keys) were used inline only and never stored — rotate them now that work is done.
 
@@ -22,7 +22,7 @@
 
 ## Open items (client decisions)
 
-- Push + deploy of (i) — approved, pending the final green test run.
+- ~~Push + deploy of (i)~~ DONE 2026-12-08: pushed `2208db3..efdbc1e`, deployed `ef15192b`, prod-verify 12/12 + live SEO checks green.
 - Low-priority placeholders: product "Size Guide" link + footer social icons are `href="#"`.
 - Rotate the chat-shared GitHub PAT + Cloudflare credentials after this push/deploy cycle (standing Ops note).
 
