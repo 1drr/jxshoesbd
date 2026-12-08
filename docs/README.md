@@ -7,7 +7,7 @@
 | `ARCHITECTURE.md` | Stack, folder map, data flow, Cloudflare bindings, deploy |
 | `deployment.md` | Full runbook: deploy, local full-stack preview + seeding, verification, rollback |
 | `design/DESIGN_PHILOSOPHY.md` | Brand, visual direction, responsive & motion rules |
-| `design/sections/home-hero.md`, `features/admin-audit-2026-12-07.md` | Home hero carousel: layout, responsive behavior, customization guide |
+| `design/sections/home-hero.md`, `features/admin-audit-2026-12-07.md`, `features/seo-brand-2026-12-08.md` | Home hero carousel; admin audit; brand + SEO pass (titles, favicon set, OG, per-page metadata) |
 | `agent/MASTER_PROMPT.md` | The binding agent charter (verbatim copy) |
 | `agent/PROJECT_STATE.md` | Current state, coverage ledger, open items |
 | `agent/WORKLOG.md` | Dated worklog, newest first |

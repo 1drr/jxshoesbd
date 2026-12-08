@@ -88,7 +88,6 @@ export default function Footer() {
               Call us at: <a href={`tel:${info.hotline.replace(/[^0-9+]/g, "")}`} className="font-semibold text-neutral-200 hover:text-white">{info.hotline}</a> ({info.hours})<br />
               {info.email && <>Email: <a href={`mailto:${info.email}`} className="font-semibold text-neutral-200 hover:text-white">{info.email}</a></>}
             </p>
-            <p><Link href="/admin" className="text-xs font-semibold text-neutral-500 underline underline-offset-2 transition hover:text-neutral-300">Store Admin Panel</Link></p>
           </div>
           <div className="mt-5 flex gap-3">
             <SocialCircle label="Facebook">

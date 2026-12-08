@@ -5,6 +5,13 @@ import ProductCarousel from "@/components/ProductCarousel";
 import { CATEGORIES } from "@/data/products";
 import { IconArrowRight } from "@/components/Icons";
 
+/* home uses the root default title "JX Shoes" and root description; the canonical
+   URL is page-specific here. The root metadata intentionally sets no site-wide
+   canonical because alternates cascade to child segments. */
+export const metadata = {
+  alternates: { canonical: "/" },
+};
+
 const VOUCHERS = [
   { amount: "1,000", tone: "#111111", text: "#fff" },
   { amount: "5,000", tone: "#ec1e24", text: "#fff" },

@@ -1,9 +1,10 @@
 import StaticPage from "@/components/StaticPage";
 
 export const metadata = {
-  title: "Terms & Conditions — J.XSHOES",
+  title: "Terms & Conditions",
   description:
-    "Terms and conditions for using jxshoesbd.com — orders, payments, delivery, returns, warranty and acceptable use.",
+    "The terms that govern shopping with JX Shoes — orders, pricing, cash on delivery, 7-day returns and exchange, warranties and EMI eligibility.",
+  alternates: { canonical: "/terms" },
 };
 
 /* Copy is admin-editable (Pages & Menu → Terms page, D1 key pageTerms);

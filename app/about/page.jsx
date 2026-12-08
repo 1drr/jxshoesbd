@@ -1,9 +1,10 @@
 import StaticPage from "@/components/StaticPage";
 
 export const metadata = {
-  title: "About Us — J.XSHOES | Shoes for Everyone",
+  title: "About Us",
   description:
-    "Learn about J.XSHOES — a Dhaka-based footwear retailer offering formal, casual, sports and school shoes for men, women and kids.",
+    "Learn the story of JX Shoes — quality footwear for men, women and kids in Bangladesh. Our brands, our promise and how to reach us.",
+  alternates: { canonical: "/about" },
 };
 
 /* Copy is admin-editable (Pages & Menu → About page, D1 key pageAbout);

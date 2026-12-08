@@ -1,39 +1,39 @@
 # Project State
 
-**Last updated:** 2026-12-08 (h) — LIVE on the NEW Cloudflare account at **https://jxshoesbd.com** (deployment `98b027ae`); data migrated (32 products/2 orders); admin panel **34/34 verified on production** with the client's password; order flow proven + cleaned; R2 58/58
+**Last updated:** 2026-12-08 (i) — brand + SEO pass rebased onto the new-account migration; pending the client-gated push to `main` + deploy to `jxshoesbd-com` after the final green test run
 
 ## Done
 
 - Everything through 2026-12-08 (g) (old-account deployment `933af65c`, push `0cae1b4..e316670`, prod-verify tooling).
 - **2026-12-08 (h): full migration to the new Cloudflare account + jxshoesbd.com** (WORKLOG 2026-12-08 (h)): Pages project **`jxshoesbd-com`** (env `SESSION_SECRET` + `ADMIN_HASH` from client password — hash-only, D1 `6636e25b` + R2 `jxshoes-assets` bound); data migrated 1:1 (32 products with ids preserved, 2 orders, categorySizes+shipping); **deployed `98b027ae`**; DNS apex+www proxied to `jxshoesbd-com.pages.dev`, custom domains active, **both hostnames 200**; R2 seeded 58/58 (boto3, immutable cache headers); `prod-verify.mjs` **34/34 on https://jxshoesbd.com incl. the FULL admin cycle with the client's password** (page override browser-rendered, nav/mega/footer save→restore, upload→product→live-in-browser→delete→R2 origin cleanup); guest order `JX-20261208-Q4JICW` PASS + cleanup verified; bucket pristine (58, 0 orphans). New tooling: `setup-pages-project.mjs`, `migrate-d1-old-to-new.mjs`, `seed-r2-remote.py`, `prod-order-test.mjs`, `r2-prune.py`.
+- **2026-12-08 (i): brand + SEO pass** (WORKLOG 2026-12-08 (i), branch `agent/discovery-20261208`, rebased onto the (h) migration): root metadata (title "JX Shoes" + template, OG/Twitter, metadataBase `https://jxshoesbd.com`, icons, manifest), favicon set from the separated runner mark (ico/pngs/apple-touch/PWA icons), OG image 1200×630 (`public/og/jxshoes-og.jpg`), per-page metadata incl. `generateMetadata` for product + category pages, indexing policy (noindex for login/cart/checkout/wishlist/search/account, admin stays noindex), `robots.txt`, footer "Store Admin Panel" link removed, sitemap/prod-verify base switched to `jxshoesbd.com`. No migration, schema, or admin-panel logic changes.
 
 ## In progress / stopping point
 
-- Nothing mid-change. Production = `jxshoesbd.com` on the new account (deployment `98b027ae`), data clean (32 products, 2 seeded orders, settings untouched), R2 = exactly 58 objects.
-- **Old account still running** (`jxshoesbd.pages.dev` + `jx.mishu.dev`, deployment `933af65c`) — decommission there whenever the client decides; it is fully independent.
-- Credentials shared in chat (GitHub PAT, old + new Cloudflare tokens, R2 keys) were used inline only and never stored — rotate them now that work is done.
-- Commit `83e0995` is the last pushed commit; the (h) work (wrangler.toml retarget + 6 scripts + docs) is committed and pushed as part of this session's closing step.
+- Nothing mid-change. Branch `agent/discovery-20261208` rebased onto `origin/main` (2208db3) and holds (i); production = `jxshoesbd.com` on the new account (deployment `98b027ae`), data clean (32 products, 2 seeded orders, settings untouched), R2 = exactly 58 objects.
+- Client approved push to `main` + deploy conditional on the full local test suite being green (E2E 102/102 ×3 runs, hero ALL-OK, clean builds).
+- Credentials shared in chat (GitHub PAT, Cloudflare tokens, R2 keys) were used inline only and never stored — rotate them now that work is done.
 
 ## Coverage ledger (§3.4)
 
-- 2026-12-08 (d): 126/126 files accounted — 102 project-authored files read line-by-line this session, 24 binaries inventoried, package-lock versions verified, LICENSE AGPL-3.0. New files this session (scripts + docs + 58 product images + 10 font files) reviewed as written.
-- 2026-12-08 (e): all touched files re-read before editing (settings.js, config.js, site.jsx, Header, Footer, AdminApp, StorefrontAdmin, static pages); new files written and reviewed as authored: `functions/api/pages/[slug].js`, `components/StaticPage.jsx`, `components/admin/PagesAdmin.jsx`, `lib/page-content.js`, `scripts/shoot-new-pages.mjs`.
+- 2026-12-08 (d): 126/126 files accounted (see WORKLOG (d)).
+- 2026-12-08 (h): see WORKLOG (h).
+- 2026-12-08 (i): all touched files read before/after edit; two parallel sub-agents edited disjoint file sets (static-page metadata / dynamic-page metadata), output reviewed and 5 issues fixed (noindex cascade, possessives, profile title, admin titles, home canonical). `AccountShell.jsx` verified byte-identical to the old client layout via diff against HEAD. Remote `2208db3` (migration) discovered mid-flow → rebased, canonical domain switched from the old `jx.mishu.dev` to the live `jxshoesbd.com`, full test suite re-run.
 
 ## Open items (client decisions)
 
-- Push + deploy the fix batch (see `docs/deployment.md`; needs `wrangler d1 migrations` only if schema changes — none in this batch).
-- Low-priority placeholders: product "Size Guide" link + footer social icons are `href="#"`. Needs real URLs (footer columns themselves are now admin-editable).
-- Consider regenerating the admin session secret + rotating the chat-shared credentials (standing Ops note from 2026-12-08).
+- Push + deploy of (i) — approved, pending the final green test run.
+- Low-priority placeholders: product "Size Guide" link + footer social icons are `href="#"`.
+- Rotate the chat-shared GitHub PAT + Cloudflare credentials after this push/deploy cycle (standing Ops note).
 
 ## Next
 
-1. Client approves push + production deploy (fixes touch `functions/`, `data/products.js`, checkout/cart/admin bundles, fonts, images).
-2. After deploy: run the post-deploy verification list in `docs/deployment.md`.
-3. Optional hardening: per-order email/SMS notifications, admin_log viewer UI, customer export.
+1. Push `main` (merge of `agent/discovery-20261208`), then `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… npx wrangler pages deploy out --project-name jxshoesbd-com --branch main --commit-dirty=true` (no schema changes — no D1 migration needed).
+2. Run `scripts/prod-verify.mjs` (now defaulting to https://jxshoesbd.com) after deploy.
 
 ## Warnings
 
-- `wrangler` is now a devDependency (`npx wrangler` always matches the repo).
-- Local preview credentials live in `.dev.vars` (git-ignored). The client's local admin password was shared in chat only.
-- Never run `npm run build` while `next dev` runs; for full functionality use `npx wrangler pages dev out --port 3000` after a build (see `docs/deployment.md`).
-- `scripts/e2e-jx.mjs` resets transactional tables when re-run against a seeded local DB — it is written for the LOCAL preview, never point it at production.
+- Canonical/OG/sitemap domain is `https://jxshoesbd.com` — keep `app/layout.jsx` metadataBase, `functions/sitemap.xml.js` BASE and `public/robots.txt` in sync; the old `jx.mishu.dev` / `jxshoesbd.pages.dev` belong to the old account.
+- Noindex/no-follow policy is now enforced per route via layout metadata — when adding new client-side pages, remember metadata must live in a server `layout.jsx` (client files cannot export it).
+- `app/product/(live)/` route group: the query-page `/product` is deliberately `noindex,follow`; prerendered `/product/[slug]` pages are indexable. Keep it that way.
+- `wrangler` is a devDependency; `next dev` has no Pages Functions; never run `npm run build` while `next dev` runs; `scripts/e2e-jx.mjs` is for the LOCAL preview only, never production.

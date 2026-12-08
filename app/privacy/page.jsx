@@ -1,9 +1,10 @@
 import StaticPage from "@/components/StaticPage";
 
 export const metadata = {
-  title: "Privacy Policy — J.XSHOES",
+  title: "Privacy Policy",
   description:
-    "How J.XSHOES collects, uses and protects your personal information when you shop at jxshoesbd.com.",
+    "How JX Shoes collects, uses and protects your personal information — accounts, orders, cookies and your rights under our privacy policy.",
+  alternates: { canonical: "/privacy" },
 };
 
 /* Copy is admin-editable (Pages & Menu → Privacy page, D1 key pagePrivacy);

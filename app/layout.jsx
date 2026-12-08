@@ -6,11 +6,44 @@ import { SiteProvider } from "@/lib/site";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
+/* Site title: "JX Shoes" (client request). Child pages inherit the "%s | JX Shoes"
+   template; pages without a title (home) get the default. Canonical domain matches
+   the sitemap (functions/sitemap.xml.js) and the production custom domain. */
 export const metadata = {
-  title: "J.XSHOES — Shoes for Everyone | Men, Women & Kids",
+  metadataBase: new URL("https://jx.mishu.dev"),
+  title: {
+    default: "JX Shoes",
+    template: "%s | JX Shoes",
+  },
   description:
-    "Demo e-commerce store for footwear — men's, women's, boys' & girls' shoes. Sample products for client presentation.",
-  icons: { icon: "/favicon.png" },
+    "JX Shoes — quality footwear for men, women and kids in Bangladesh. Sneakers, formal shoes, heels and school shoes with cash on delivery nationwide and free Dhaka delivery over Tk 2,000.",
+  applicationName: "JX Shoes",
+  openGraph: {
+    type: "website",
+    siteName: "JX Shoes",
+    locale: "en_US",
+    url: "/",
+    images: [
+      {
+        url: "/og/jxshoes-og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "JX Shoes — Every step, a statement. Men, women and kids footwear with COD nationwide",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 /* viewport-fit=cover exposes safe-area insets for notched phones; the hero
