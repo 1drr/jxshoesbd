@@ -15,9 +15,9 @@
 
 ## In progress / stopping point
 
-- Nothing mid-change. Latest commit(s) through the 2026-12-08 hero model slides are **local on `main`; not pushed — push awaits client approval per charter §16** (earlier commits up to `8a92cea` are on GitHub `main`).
+- Nothing mid-change. **All commits through `d47d64b` (hero v3) are pushed to GitHub `origin/main` (2026-12-08, client approved: "পুশ কর") — in sync, nothing ahead.**
+- **Deploy pending:** Cloudflare Pages still serves the OLD build (`https://jxshoesbd.pages.dev` probed 200 with **6 slides**, 2026-12-08). No GitHub→Pages auto-build exists (all deploys are direct `wrangler pages deploy out --project-name jxshoesbd --branch main` uploads), and **no Cloudflare API token was available in this session** (never stored in repo/.env — client holds it). Deploy steps: stop `next dev` → `npm run build` → `CLOUDFLARE_API_TOKEN=<token> npx wrangler pages deploy out --project-name jxshoesbd --branch main` → restart dev. Production hero serves bundled defaults (`heroSlides: null` probed 2026-12-08), so all 11 slides go live with the static deploy — no D1 change needed.
 - Open client decision: delivery/returns/COD/EMI promises were only surfaced in the removed trust strip — client confirmed removal; consider moving them to product pages or footer later if missed.
-- Deploy note for whenever push+deploy is approved: production hero serves the bundled defaults (`/api/config` → `heroSlides: null` probed 2026-12-08), so the new slides go live with the static deploy — no D1 settings change needed.
 
 ## Coverage ledger (§3.4)
 

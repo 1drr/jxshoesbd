@@ -19,7 +19,7 @@
 
 **Decisions:** accepted round-4 women-wide (feet at ~87% — desktop/tablet/portrait never vertical-crops that much, and extreme landscape no longer crops at all thanks to contain); kids CTA → `/shop/boys` (existing route, matches the bundled kids slide).
 
-**Unfinished / next:** commit local on `main` — push + Cloudflare deploy still await client approval (charter §16).
+**Pushed (same day, client: "পুশ কর"):** sandbox-restore permission noise cleaned (content hashes verified identical to HEAD, modes back to 644) → `git push origin main` **`a621d13..d47d64b`** — 4 commits on GitHub, branch in sync. Cloudflare deploy NOT done: no API token in this session (client-held, never stored) and no wrangler install; live probe `https://jxshoesbd.pages.dev` → 200 with the old 6-slide build. Deploy steps recorded in PROJECT_STATE (stop dev → `npm run build` → `CLOUDFLARE_API_TOKEN=… npx wrangler pages deploy out --project-name jxshoesbd --branch main` → restart dev; production `heroSlides: null`, so all 11 slides go live without D1 changes).
 
 ## 2026-12-08 (b) — Hero v2: cinematic dark-studio art direction + premium campaign motion
 
