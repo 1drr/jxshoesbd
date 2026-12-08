@@ -57,7 +57,7 @@ function Slide({ s, active, eager }) {
           fetchPriority={eager ? "high" : undefined}
           decoding="async"
           draggable={false}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={cx("absolute inset-0 h-full w-full object-cover", active && "animate-kenburns")}
         />
       </picture>
 
@@ -68,7 +68,7 @@ function Slide({ s, active, eager }) {
       {/* copy overlay — left-centered on desktop, bottom-anchored above the pill on phones */}
       <div className="absolute inset-y-0 left-0 flex items-center md:w-[46%] lg:w-[42%]">
         <div className="w-full px-5 pb-[calc(2.25rem+env(safe-area-inset-bottom))] max-md:pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-10 md:pb-10 lg:pl-16">
-          <div key={s.id} className="animate-fade-up flex flex-col items-start">
+          <div key={s.id} className="hero-copy flex flex-col items-start">
             <p className="hero-chip inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-sm md:px-3.5 md:py-1.5 md:text-[11px]">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
               {s.chip}
@@ -163,7 +163,7 @@ export default function Hero() {
       <div className="relative">
         {/* track */}
         <div
-          className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="flex transition-transform duration-[800ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${idx * 100}%)` }}
         >
           {slides.map((s, i) => (

@@ -20,6 +20,13 @@
 > the carousel (9 slides total), generated with the z-ai image API at 1536×768
 > (wide/PC) and 768×1536 (tall/mobile). This exposed and fixed an art-direction
 > bug: the tall crop never applied to bundled slides (see Assets).
+>
+> **Update 2026-12-08 (b)** (client: "আরো প্রফেশনাল আরো দারুণ"): the 3 model slides
+> were regenerated in a **cinematic dark-studio art direction** (charcoal/plum/ink
+> backdrops, rim + gel lighting, haze, reflective floor) and the carousel gained
+> **premium campaign motion** — Ken Burns slow-zoom on the active slide
+> (`animate-kenburns`), staggered copy reveal (`.hero-copy > *` with per-child
+> delays), 800ms silky track easing. All motion honors `prefers-reduced-motion`.
 
 ## Purpose & user goal
 
@@ -34,9 +41,12 @@ Each slide: a full-bleed generated photo + a gradient scrim where the copy sits
 (left-side fade in landscape, bottom-up fade in portrait) + overlay copy: chip
 badge, 2-line uppercase headline (`\n` in `title`), subline, 1–2 pill CTAs (white
 primary / outline secondary). Since 2026-12-08 the carousel leads with three
-**model-led campaign photos** (street sneakers, women's heels, leather formals —
-South Asian models, unbranded shoes, no baked-in text) followed by the six studio
-product shots (single pair on a brand-tinted gradient backdrop). Controls — one
+**model-led campaign photos** in cinematic dark-studio art direction (street
+sneakers with red rim light, women's heels under a spotlight, leather formals in
+a spotlight cone — South Asian models, unbranded shoes, no baked-in text),
+followed by the six bright studio product shots (campaign front, catalog back).
+The active slide's photo gets a Ken Burns slow-zoom and the copy cascades in
+staggered (chip → title → sub → CTAs). Controls — one
 floating dark pill, bottom-center: prev arrow · dash indicators · pause · next
 arrow. Touch swipe + keyboard ArrowLeft/Right + dash buttons are equal navigation
 paths. (The former trust strip under the track was removed by client request;

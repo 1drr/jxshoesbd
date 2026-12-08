@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-08 (after 3 model-led campaign slides + art-direction bug fix)
+**Last updated:** 2026-12-08 (after hero v2: cinematic art direction + campaign motion)
 
 ## Done
 
@@ -8,8 +8,9 @@
 - Hero responsive overhaul complete and verified (WORKLOG 2026-12-07): zero overflow, landscape handled.
 - Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07): studio images, scrim + HTML overlay copy. Verified: build passes, zero overflow.
 - Hero now **fills the entire first screen on every device** (`100svh − measured header chrome`) and the **trust strip was removed** per client request (WORKLOG 2026-12-07).
-- **2026-12-08: 3 model-led campaign slides added** (`campaign-street`/`campaign-heels`/`campaign-formal`, 9 slides total) with mobile (768×1536) / PC (1536×768) art direction; **fixed the orientation art-direction bug** (tall crop never applied to bundled slides) and the LCP eager bug; short-landscape crop bias added. Verified: build ✓, 6-viewpoint probes ALL-OK, contact-sheet + in-browser visual QA (WORKLOG 2026-12-08).
-- Docs baseline exists and is current through 2026-12-08 (`docs/design/sections/home-hero.md`, this file, WORKLOG).
+- **2026-12-08 (a): 3 model-led campaign slides added** (`campaign-street`/`campaign-heels`/`campaign-formal`, 9 slides total) with mobile (768×1536) / PC (1536×768) art direction; **fixed the orientation art-direction bug** (tall crop never applied to bundled slides) and the LCP eager bug; short-landscape crop bias added.
+- **2026-12-08 (b): hero v2** — the 3 model slides regenerated in **cinematic dark-studio art direction** and **premium campaign motion** added (Ken Burns slow-zoom on the active slide, staggered chip→title→sub→CTA reveal, 800ms track easing; all `prefers-reduced-motion`-safe). Verified: build ✓, 6-viewpoint probes ALL-OK, 4-round contact-sheet QA + in-browser visual QA (WORKLOG 2026-12-08 a/b).
+- Docs baseline exists and is current through 2026-12-08 (b) (`docs/design/sections/home-hero.md`, this file, WORKLOG).
 
 ## In progress / stopping point
 

@@ -1,6 +1,25 @@
 # Worklog
 
-## 2026-12-08 — Hero: 3 model-led campaign slides (mobile/PC art direction) + art-direction bug fix
+## 2026-12-08 (b) — Hero v2: cinematic dark-studio art direction + premium campaign motion
+
+**Task (client, Bangla):** "আরো প্রফেশনাল আরো দারুন কিছু চাই" — the v1 model slides were good but should feel more professional and more stunning.
+
+**Work done**
+- **Images regenerated (6):** new cinematic dark-studio art direction — deep charcoal/plum/ink seamless backdrops, dramatic rim + gel lighting, atmospheric haze, reflective floor, model emerging brightly lit from darkness ("campaign, not catalog"). Same composition rules (model right third in wide / upper two thirds in tall; opposite side clean dark space for the HTML copy; copy, chips, accents unchanged). QA: 4 contact-sheet rounds — heels-wide & street-tall passed first try; rejects: street-wide (floating extra sneakers + head crop ×2), heels-tall & formal-tall (collage: full figure + separate inset shoe close-up; fixed by "one single continuous photograph, no insets/close-up panels" and by dropping the "reflective floor mirroring his shoes" cue — it invites a loose product shot). `alts` in `lib/site.jsx` updated to describe the new scenes.
+- **Premium motion (CSS + `components/Hero.jsx`):**
+  - Ken Burns slow-zoom on the ACTIVE slide's photo (`scale 1 → 1.08`, 8.5s, ease-out; class `animate-kenburns` applied to the active slide only, restarts on every activation) — the standard cinematic campaign feel.
+  - Staggered copy reveal: chip → title → sub → CTAs cascade with 60/170/280/400ms delays (`.hero-copy > *`, wrapper remounts per slide via `key`, replacing the single `.animate-fade-up` wrapper animation).
+  - Track transition 700ms ease-out-quint → **800ms cubic-bezier(0.32,0.72,0,1)** — silkier slide.
+  - All motion disabled under `prefers-reduced-motion` (copy falls back to full opacity).
+- Docs: this file, PROJECT_STATE, `home-hero.md` (assets/QA notes: single-continuous-photo clause, the "mirroring shoes" trap).
+
+**Verification:** `npm run build` ✓ (55 pages, dev stopped first, `.next`/`out` cleaned after). Probes at 320/390 portrait, 844×390 landscape, 768/1280/1440: overflow 0 everywhere, fold-fit ±2px, 9 slides, deterministic stepping ends `translateX(-800%)`. Visual QA: mobile + desktop slide 1–3 contact sheets, landscape/320/1440 sheet — all reviewed; landscape keeps the face (40% crop bias), 320 portrait shows the full model + sneakers with copy on the dark scrim.
+
+**Decisions:** dark cinematic look for the 3 model slides contrasts intentionally with the 6 bright studio product slides behind them (campaign front, catalog back); no controls re-added (client removed them earlier); short-landscape `object-position: center 40%` retained — the rear lifted shoe in `street-wide` reads fine at the 290px window.
+
+**Unfinished / next:** commit local on `main` — push + Cloudflare deploy still await client approval (charter §16).
+
+## 2026-12-08 (a) — Hero: 3 model-led campaign slides (mobile/PC art direction) + art-direction bug fix
 
 **Task (client, Bangla):** "…মডেল রা যেভাবে জুতার বিজ্ঞাপন করে এমন কমপক্ষে তিনটা আলাদা আলাদা ছবি জেনারেট করে এখানে বসাতে হবে হিরো সেকশনে। মোবাইল ও পিসি ভিউ এর জন্যে আলাদা আলাদা সাইজে… প্রচন্ড কর্পোরেট গ্রেড আর প্রচন্ড প্রফেশনাল" — generate ≥3 distinct model-style shoe-ad images, place them in the hero, separate mobile and PC sizes, both professionally fitted, corporate-grade. (The brief opens with "ফুটারে" but names the hero section as the target at the end; the footer has no image area — interpreted as hero-only, stated to the client.)
 

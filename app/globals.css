@@ -69,6 +69,41 @@ body {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
 }
 
+/* ── premium campaign motion (2026-12-08) ──────────────────────
+   1. Ken Burns: the ACTIVE slide's photo slow-zooms (scale 1 → 1.08) over
+      ~8.5s — the standard cinematic campaign feel; the class is applied to
+      the active slide only in Hero.jsx and restarts on every activation.
+   2. Staggered copy reveal: chip → title → sub → CTAs cascade in with
+      increasing delays (the wrapper remounts per slide via key, so the
+      sequence replays on every slide change). */
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+.hero-stage img.animate-kenburns {
+  animation: kenburns 8.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.hero-copy > * {
+  opacity: 0;
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.hero-copy > *:nth-child(1) { animation-delay: 60ms; }
+.hero-copy > *:nth-child(2) { animation-delay: 170ms; }
+.hero-copy > *:nth-child(3) { animation-delay: 280ms; }
+.hero-copy > *:nth-child(4) { animation-delay: 400ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage img.animate-kenburns,
+  .hero-copy > * {
+    animation: none;
+  }
+  .hero-copy > * {
+    opacity: 1;
+  }
+}
+
 @media (min-width: 768px) {
   .hero-title {
     font-size: clamp(30px, 4.6vw, 62px);
