@@ -2,41 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSite, DEFAULT_FOOTER } from "@/lib/site";
+import { useSite, DEFAULT_FOOTER, DEFAULT_FOOTER_COLS } from "@/lib/site";
 import { Logo } from "./Header";
 
-const COLS = [
-  {
-    title: "About",
-    links: [
-      { label: "About Us", href: "/about" },
-      { label: "Careers", href: "/about" },
-      { label: "J.XSHOES Club", href: "/register" },
-      { label: "Store Locator", href: "/about" },
-      { label: "Newsroom", href: "/about" },
-    ],
-  },
-  {
-    title: "Information",
-    links: [
-      { label: "Terms & Conditions", href: "/terms" },
-      { label: "Payment Options", href: "/terms" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "EMI Policy", href: "/terms" },
-      { label: "Delivery Information", href: "/terms" },
-    ],
-  },
-  {
-    title: "Customer Service",
-    links: [
-      { label: "FAQs", href: "/about" },
-      { label: "Track Your Order", href: "/account" },
-      { label: "Returns & Exchange", href: "/terms" },
-      { label: "Warranty Claim", href: "/terms" },
-      { label: "Contact Us", href: "/about" },
-    ],
-  },
-];
+/* Link columns are admin-editable (Storefront → Footer link columns, D1 key
+   footerCols); DEFAULT_FOOTER_COLS is the static fallback. */
+const GRID_BY_COUNT = { 1: "lg:grid-cols-3", 2: "lg:grid-cols-4", 3: "lg:grid-cols-5", 4: "lg:grid-cols-6" };
 
 function SocialCircle({ children, label }) {
   return (
@@ -52,8 +23,10 @@ function SocialCircle({ children, label }) {
 
 export default function Footer() {
   const pathname = usePathname();
-  const { footer: siteFooter } = useSite();
+  const { footer: siteFooter, footerCols } = useSite();
   const info = siteFooter?.hotline ? siteFooter : DEFAULT_FOOTER;
+  const cols = footerCols?.length ? footerCols : DEFAULT_FOOTER_COLS;
+  const gridCls = GRID_BY_COUNT[Math.min(Math.max(cols.length, 1), 4)] || "lg:grid-cols-6";
   // admin area renders without the storefront chrome
   if (pathname?.startsWith("/admin")) return null;
   return (
@@ -85,14 +58,18 @@ export default function Footer() {
       </div>
 
       {/* ── main columns ── */}
-      <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-3 lg:grid-cols-5">
-        {COLS.map((col) => (
+      <div className={`mx-auto grid max-w-[1400px] grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-3 ${gridCls}`}>
+        {cols.map((col) => (
           <div key={col.title}>
             <h4 className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">{col.title}</h4>
             <ul className="space-y-3 text-sm">
               {col.links.map((l) => (
                 <li key={l.label}>
-                  <Link href={l.href} className="text-neutral-300 transition hover:text-white">{l.label}</Link>
+                  {/^https?:/.test(l.href) ? (
+                    <a href={l.href} target="_blank" rel="noreferrer" className="text-neutral-300 transition hover:text-white">{l.label}</a>
+                  ) : (
+                    <Link href={l.href} className="text-neutral-300 transition hover:text-white">{l.label}</Link>
+                  )}
                 </li>
               ))}
             </ul>

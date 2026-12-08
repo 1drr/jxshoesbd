@@ -87,6 +87,95 @@ function validateFooter(cfg) {
   return null;
 }
 
+/* ── static pages + navigation (audit follow-up: last code-level content) ── */
+
+const isHref = (s) => isStr(s, 300) && /^(\/|https?:)/.test(s);
+const optStr = (s, max, label) =>
+  (s === undefined || s === null || (typeof s === "string" && s.length <= max)) ? null : `${label} must be under ${max} chars`;
+
+/* about/privacy/terms page content — stored under pageAbout/pagePrivacy/pageTerms */
+function validatePage(p, kind) {
+  if (!p || typeof p !== "object") return "Page content is required";
+  if (!isStr(p.title, 160)) return "Page title is required (1–160 chars)";
+  const bad = optStr(p.kicker, 60, "Kicker") || optStr(p.intro, 800, "Intro") || optStr(p.updated, 60, "Updated line")
+    || optStr(p.storyTitle, 160, "Story heading") || optStr(p.valuesTitle, 160, "Values heading");
+  if (bad) return bad;
+  const paras = (arr, maxN, maxLen, label) => {
+    if (arr === undefined || arr === null) return null;
+    if (!Array.isArray(arr) || arr.length > maxN) return `${label}: up to ${maxN} paragraphs`;
+    return arr.some((b) => typeof b !== "string" || !b.trim() || b.length > maxLen)
+      ? `${label}: paragraphs must be 1–${maxLen} chars` : null;
+  };
+  if (kind === "legal") {
+    if (!Array.isArray(p.sections) || p.sections.length === 0) return "At least one section is required";
+    if (p.sections.length > 30) return "Too many sections (max 30)";
+    for (const s of p.sections) {
+      if (!s || !isStr(s.title, 160)) return "Every section needs a title (1–160 chars)";
+      const bp = paras(s.body, 12, 2000, `Section "${s.title}"`);
+      if (bp) return bp;
+    }
+  } else {
+    const stats = p.stats, milestones = p.milestones, values = p.values;
+    if (stats !== undefined && (!Array.isArray(stats) || stats.length > 6)) return "Stats: up to 6 items";
+    if (stats?.some((s) => !s || !isStr(s.value, 24) || !isStr(s.label, 60))) return "Every stat needs a value (1–24 chars) and label (1–60 chars)";
+    const sp = paras(p.story, 8, 2000, "Story");
+    if (sp) return sp;
+    if (milestones !== undefined && (!Array.isArray(milestones) || milestones.length > 12)) return "Milestones: up to 12 items";
+    if (milestones?.some((m) => !m || !isStr(m.year, 12) || !isStr(m.text, 300))) return "Every milestone needs a year (1–12 chars) and text (1–300 chars)";
+    if (values !== undefined && (!Array.isArray(values) || values.length > 8)) return "Values: up to 8 items";
+    if (values?.some((v) => !v || !isStr(v.title, 80) || !isStr(v.body, 600))) return "Every value needs a title (1–80 chars) and body (1–600 chars)";
+    if (p.sections !== undefined) return "About page does not take plain sections";
+  }
+  if (JSON.stringify(p).length > 100000) return "Page content is too large";
+  return null;
+}
+
+function validateNavItems(list) {
+  if (!Array.isArray(list) || list.length === 0) return "At least one nav item is required";
+  if (list.length > 8) return "Too many nav items (max 8)";
+  const seen = new Set();
+  for (const n of list) {
+    if (!n || !isStr(n.key, 40) || !slugRe.test(n.key)) return "Every nav item needs a key (lowercase letters, numbers, hyphens)";
+    if (seen.has(n.key)) return `Duplicate nav key: ${n.key}`;
+    seen.add(n.key);
+    if (!isStr(n.label, 40)) return "Every nav item needs a label (1–40 chars)";
+    if (!isHref(n.href)) return `Nav item "${n.label}": link must start with "/" or "http"`;
+  }
+  return null;
+}
+
+/* mega-menu dropdown column lists, per category group */
+function validateMenuSubcats(obj) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return "Menu subcategory config is required";
+  for (const [group, arr] of Object.entries(obj)) {
+    if (!["men", "women", "boys", "girls"].includes(group)) return `Unknown menu group: ${group}`;
+    if (!Array.isArray(arr) || arr.length > 12) return `${group}: list up to 12 subcategories`;
+    if (arr.some((s) => !isStr(s, 40))) return `${group}: every entry must be 1–40 chars`;
+  }
+  return null;
+}
+
+function validateMenuColors(list) {
+  if (!Array.isArray(list) || list.length === 0) return "At least one color is required";
+  if (list.length > 12) return "Too many colors (max 12)";
+  if (list.some((c) => !isStr(c, 24))) return "Color names must be 1–24 chars";
+  return null;
+}
+
+function validateFooterCols(list) {
+  if (!Array.isArray(list) || list.length === 0) return "At least one footer column is required";
+  if (list.length > 4) return "Too many footer columns (max 4)";
+  for (const col of list) {
+    if (!col || !isStr(col.title, 40)) return "Every footer column needs a title (1–40 chars)";
+    if (!Array.isArray(col.links) || col.links.length === 0 || col.links.length > 8) return `Column "${col.title}": 1–8 links`;
+    for (const l of col.links) {
+      if (!l || !isStr(l.label, 40)) return `Column "${col.title}": every link needs a label (1–40 chars)`;
+      if (!isHref(l.href)) return `Column "${col.title}": link "${l.label}" must start with "/" or "http"`;
+    }
+  }
+  return null;
+}
+
 export async function onRequestPut({ request, env }) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
@@ -94,10 +183,31 @@ export async function onRequestPut({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return err("Invalid body"); }
   const entries = Object.entries(body || {}).filter(([k]) =>
-    /^categorySizes$|^shipping$|^brands$|^heroSlides$|^promos$|^footer$/.test(k)
+    /^categorySizes$|^shipping$|^brands$|^heroSlides$|^promos$|^footer$|^pageAbout$|^pagePrivacy$|^pageTerms$|^navItems$|^menuSubcats$|^menuColors$|^footerCols$/.test(k)
   );
   if (!entries.length) return err("Nothing to save");
   for (const [key, value] of entries) {
+    const pageKind = key === "pageAbout" ? "about" : key === "pagePrivacy" || key === "pageTerms" ? "legal" : null;
+    if (pageKind) {
+      const problem = validatePage(value, pageKind);
+      if (problem) return err(problem);
+    }
+    if (key === "navItems") {
+      const problem = validateNavItems(value);
+      if (problem) return err(problem);
+    }
+    if (key === "menuSubcats") {
+      const problem = validateMenuSubcats(value);
+      if (problem) return err(problem);
+    }
+    if (key === "menuColors") {
+      const problem = validateMenuColors(value);
+      if (problem) return err(problem);
+    }
+    if (key === "footerCols") {
+      const problem = validateFooterCols(value);
+      if (problem) return err(problem);
+    }
     if (key === "shipping") {
       const problem = validateShipping(value);
       if (problem) return err(problem);

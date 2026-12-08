@@ -226,3 +226,23 @@ home · live catalog (32 products from D1) · shop · product page · size selec
 **Notes**
 - Admin password plaintext is not stored anywhere in the repo (only ADMIN_HASH) — live admin login verified only for wrong-password behavior; the client should sign in with their own password.
 - Payment is COD/bKash-manual by design; no payment gateway integrated.
+
+## 2026-12-08 (e) — admin-editable static pages, header nav + mega menu, footer columns (client request)
+
+**Why**: the takeover audit closed every admin-controlled gap, but four content blocks were still code-level: the About / Privacy / Terms page copy, the header navigation items, the mega-menu column lists and the footer link columns. The client asked to make these editable from the admin panel too.
+
+**Shipped**
+- New admin section **Pages & Menu** (`components/admin/PagesAdmin.jsx`):
+  - About page editor: kicker/title/intro, stat cards, story paragraphs (blank line = paragraph break), milestones, value cards — reorder/add/remove everywhere.
+  - Privacy & Terms editors: hero copy + last-updated line + titled sections (blank-line-separated paragraphs).
+  - Header navigation editor: label/link/key per item, red accent flag, reorder, add/remove (keys men/women/kids/brands keep their mega panels; other items render as plain links).
+  - Mega menu columns editor: Men/Women/Boys/Girls dropdown lists + the By Color list (one entry per line).
+- Storefront section: new **Footer link columns** card (up to 4 columns × 8 links; internal `/` or `https://` links; grid adapts to the column count).
+- Backend: settings keys `pageAbout`/`pagePrivacy`/`pageTerms`/`navItems`/`menuSubcats`/`menuColors`/`footerCols` with server-side validators (counts, lengths, href scheme, 100 KB page cap); new public `GET /api/pages/[slug]` (whitelisted slugs about/privacy/terms, 404 otherwise) serves saved overrides; `/api/config` now exposes the nav/menu/footerCols keys.
+- Storefront: `components/StaticPage.jsx` renders About/Privacy/Terms (bundled defaults render instantly, D1 override swaps in when it differs); Header/Footer consume the new settings with safe fallbacks — kids mega-panel brands now derive from the live catalog instead of a hardcoded trio.
+- E2E: suite extended 88 → **102 checks, 102/102 PASS, 0 console errors** (nav item → /api/config → storefront header; mega column save; terms/about overrides via API and on rendered pages; privacy default fallback; 400 rejections for invalid nav/footerCols/page/menu payloads; 404 for unknown page slugs; demo-clean restores). Suite also made re-runnable: unique customer email per run, guarded a9/a8b cleanups, a12 section re-entry after the new blocks, and the a6 category-tile locator fixed (the new sidebar label "Pages & Menu" contains the substring "Men", which `has-text('Men')` matched).
+- Visual check: admin Pages & Menu, /terms, /about screenshots reviewed — layouts identical to the bundled design.
+
+**Notes**
+- No schema change (settings key/value rows only) — the deploy runbook needs no new migration; `/api/*` already routes to functions.
+- Defaults live in `lib/page-content.js` (page copy) and `lib/site.jsx` (nav/menu/footer cols); components fall back to them whenever a key is unset or the API is unreachable.

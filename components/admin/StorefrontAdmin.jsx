@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, notify, uploadImages } from "@/lib/admin-api";
 import { cx } from "@/lib/format";
-import { DEFAULT_HERO_SLIDES, DEFAULT_PROMOS, DEFAULT_FOOTER } from "@/lib/site";
+import { DEFAULT_HERO_SLIDES, DEFAULT_PROMOS, DEFAULT_FOOTER, DEFAULT_FOOTER_COLS } from "@/lib/site";
 import { BRANDS as STATIC_BRANDS } from "@/data/products";
 
 const inputCls =
@@ -161,6 +161,7 @@ export default function StorefrontAdmin() {
   const [promos, setPromos] = useState(null);
   const [brands, setBrands] = useState(null);
   const [footer, setFooter] = useState(null);
+  const [footerCols, setFooterCols] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(null);
@@ -174,6 +175,7 @@ export default function StorefrontAdmin() {
         setPromos(settings.promos?.length ? settings.promos : DEFAULT_PROMOS);
         setBrands(settings.brands?.length ? settings.brands : STATIC_BRANDS.map((b) => ({ slug: b.slug, name: b.name, tagline: b.tagline || "" })));
         setFooter(settings.footer?.hotline ? settings.footer : DEFAULT_FOOTER);
+        setFooterCols(settings.footerCols?.length ? settings.footerCols : DEFAULT_FOOTER_COLS);
       })
       .catch((e) => setError(e.message));
   }, []);
@@ -340,6 +342,55 @@ export default function StorefrontAdmin() {
             {busy ? "Saving…" : "Save footer"}
           </button>
           {saved === "footer" && <span className="text-sm font-semibold text-emerald-700">Saved — live.</span>}
+        </div>
+      </Card>
+
+      {/* ── footer link columns ── */}
+      <Card
+        title="Footer link columns"
+        hint="The link columns under the J.X Club banner (About / Information / …). Up to 4 columns with up to 8 links each; links can be internal (/terms) or full https:// URLs."
+      >
+        <div className="space-y-3">
+          {footerCols.map((col, ci) => (
+            <div key={ci} className="rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
+              <div className="flex items-center gap-2">
+                <input value={col.title || ""} onChange={(e) => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, title: e.target.value } : c)))}
+                  placeholder="Column title" aria-label={`Column ${ci + 1} title`}
+                  className="min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-bold outline-none focus:border-red-700" />
+                <button type="button" onClick={() => setFooterCols((prev) => prev.filter((_, j) => j !== ci))} disabled={footerCols.length <= 1}
+                  className="rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-500 transition hover:border-red-300 hover:text-red-700 disabled:opacity-30">Delete column</button>
+              </div>
+              <div className="mt-2 space-y-2">
+                {col.links.map((l, li) => (
+                  <div key={li} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+                    <input value={l.label || ""} onChange={(e) => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, links: c.links.map((x, k) => (k === li ? { ...x, label: e.target.value } : x)) } : c)))}
+                      placeholder="Link label" aria-label={`Column ${ci + 1} link ${li + 1} label`}
+                      className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-700" />
+                    <input value={l.href || ""} onChange={(e) => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, links: c.links.map((x, k) => (k === li ? { ...x, href: e.target.value } : x)) } : c)))}
+                      placeholder="/terms" aria-label={`Column ${ci + 1} link ${li + 1} url`}
+                      className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-700" />
+                    <button type="button" onClick={() => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, links: c.links.filter((_, k) => k !== li) } : c)))} disabled={col.links.length <= 1}
+                      className="rounded-full border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-500 transition hover:border-red-300 hover:text-red-700 disabled:opacity-30">Delete</button>
+                  </div>
+                ))}
+                {col.links.length < 8 && (
+                  <button type="button" onClick={() => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, links: [...c.links, { label: "", href: "/shop" }] } : c)))}
+                    className="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold uppercase tracking-wider text-neutral-600 transition hover:border-neutral-500">+ Add link</button>
+                )}
+              </div>
+            </div>
+          ))}
+          {footerCols.length < 4 && (
+            <button type="button" onClick={() => setFooterCols((prev) => [...prev, { title: "", links: [{ label: "", href: "/shop" }] }])}
+              className="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold uppercase tracking-wider text-neutral-600 transition hover:border-neutral-500">+ Add column</button>
+          )}
+        </div>
+        <div className="mt-4 flex items-center gap-3">
+          <button onClick={() => save("footerCols", footerCols)} disabled={busy}
+            className="rounded-full bg-red-700 px-8 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-600 disabled:opacity-40">
+            {busy ? "Saving…" : "Save footer columns"}
+          </button>
+          {saved === "footerCols" && <span className="text-sm font-semibold text-emerald-700">Saved — live.</span>}
         </div>
       </Card>
     </div>

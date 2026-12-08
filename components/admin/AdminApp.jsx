@@ -9,6 +9,7 @@ import OrdersAdmin from "./OrdersAdmin";
 import CustomersAdmin from "./CustomersAdmin";
 import SettingsAdmin from "./SettingsAdmin";
 import StorefrontAdmin from "./StorefrontAdmin";
+import PagesAdmin from "./PagesAdmin";
 import ToastHost from "./ToastHost";
 
 const NAV = [
@@ -18,6 +19,7 @@ const NAV = [
   { key: "orders", label: "Orders", icon: "M6 6h15l-2 9H8L6 3H3m5 18a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm9 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z" },
   { key: "customers", label: "Customers", icon: "M17 20h4v-1a3 3 0 0 0-3-3m-9 4H5v-1a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1H8Zm2-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" },
   { key: "storefront", label: "Storefront", icon: "M3 5h18v4H3V5Zm2 6h14v8H5v-8Zm4 2h6" },
+  { key: "pages", label: "Pages & Menu", icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm-4 12H8m4-4H8" },
   { key: "settings", label: "Settings", icon: "M10.3 4.3a1.7 1.7 0 0 1 3.4 0l.1 1a1.7 1.7 0 0 0 2.4 1.4l.9-.4a1.7 1.7 0 0 1 2.4 2.4l-.4.9a1.7 1.7 0 0 0 1.4 2.4l1 .1a1.7 1.7 0 0 1 0 3.4l-1 .1a1.7 1.7 0 0 0-1.4 2.4l.4.9a1.7 1.7 0 0 1-2.4 2.4l-.9-.4a1.7 1.7 0 0 0-2.4 1.4l-.1 1a1.7 1.7 0 0 1-3.4 0l-.1-1a1.7 1.7 0 0 0-2.4-1.4l-.9.4a1.7 1.7 0 0 1-2.4-2.4l.4-.9a1.7 1.7 0 0 0-1.4-2.4l-1-.1a1.7 1.7 0 0 1 0-3.4l1-.1a1.7 1.7 0 0 0 1.4-2.4l-.4-.9a1.7 1.7 0 0 1 2.4-2.4l.9.4a1.7 1.7 0 0 0 2.4-1.4l.1-1ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" },
 ];
 
@@ -207,6 +209,7 @@ export default function AdminApp({ initialSection }) {
           {section === "orders" && <OrdersAdmin />}
           {section === "customers" && <CustomersAdmin />}
           {section === "storefront" && <StorefrontAdmin />}
+          {section === "pages" && <PagesAdmin />}
           {section === "settings" && <SettingsAdmin />}
         </div>
       </div>

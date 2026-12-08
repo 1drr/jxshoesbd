@@ -11,13 +11,17 @@ const DEFAULTS = {
   brands: null,       // {slug,name,tagline}[] | null
   heroSlides: null,   // {id,image,alt,accent,chip,title,sub,ctas}[] | null
   footer: null,       // {hotline,hours,email,address} | null
+  navItems: null,     // {key,label,href,accent}[] | null
+  menuSubcats: null,  // {men,women,boys,girls: string[]} | null
+  menuColors: null,   // string[] | null
+  footerCols: null,   // {title,links:{label,href}[]}[] | null
 };
 
 export async function onRequestGet({ env }) {
   const out = { ok: true, ...DEFAULTS };
   try {
     const rows = await env.DB.prepare(
-      "SELECT key, value FROM settings WHERE key IN ('shipping','promos','brands','heroSlides','footer')"
+      "SELECT key, value FROM settings WHERE key IN ('shipping','promos','brands','heroSlides','footer','navItems','menuSubcats','menuColors','footerCols')"
     ).all();
     for (const r of rows.results || []) {
       try {

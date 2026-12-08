@@ -42,11 +42,70 @@ export const DEFAULT_FOOTER = {
   address: "J.XSHOES Retail Ltd. (Demo)\nHouse 12, Road 5, Dhanmondi, Dhaka 1205",
 };
 
+/* ── header navigation + mega-menu structure (admin-editable, audit follow-up) ──
+   Mirrors the constants that used to live in components/Header.jsx. Items whose
+   key stays men/women/kids/brands keep their dropdown mega panel. */
+export const DEFAULT_NAV_ITEMS = [
+  { key: "sale", label: "Sale", href: "/shop?sale=1", accent: true },
+  { key: "men", label: "Men", href: "/shop/men" },
+  { key: "women", label: "Women", href: "/shop/women" },
+  { key: "kids", label: "Kids", href: "/shop/boys" },
+  { key: "brands", label: "Brands", href: "/shop" },
+];
+
+/* dropdown column link lists per category group */
+export const DEFAULT_MENU_SUBCATS = {
+  men: ["Formal Shoes", "Casual Shoes", "Sports Shoes", "Sandals", "Loafers"],
+  women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes"],
+  boys: ["Sneakers", "Casual Shoes", "Sports Shoes", "School Shoes"],
+  girls: ["Sandals", "School Shoes", "Sneakers"],
+};
+
+export const DEFAULT_MENU_COLORS = ["Black", "White", "Brown", "Blue", "Red", "Pink", "Grey", "Green", "Beige"];
+
+/* footer link columns (mirrors the previous hardcoded Footer COLS) */
+export const DEFAULT_FOOTER_COLS = [
+  {
+    title: "About",
+    links: [
+      { label: "About Us", href: "/about" },
+      { label: "Careers", href: "/about" },
+      { label: "J.XSHOES Club", href: "/register" },
+      { label: "Store Locator", href: "/about" },
+      { label: "Newsroom", href: "/about" },
+    ],
+  },
+  {
+    title: "Information",
+    links: [
+      { label: "Terms & Conditions", href: "/terms" },
+      { label: "Payment Options", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "EMI Policy", href: "/terms" },
+      { label: "Delivery Information", href: "/terms" },
+    ],
+  },
+  {
+    title: "Customer Service",
+    links: [
+      { label: "FAQs", href: "/about" },
+      { label: "Track Your Order", href: "/account" },
+      { label: "Returns & Exchange", href: "/terms" },
+      { label: "Warranty Claim", href: "/terms" },
+      { label: "Contact Us", href: "/about" },
+    ],
+  },
+];
+
 const fallback = {
   brands: STATIC_BRANDS,
   heroSlides: DEFAULT_HERO_SLIDES,
   promos: DEFAULT_PROMOS,
   footer: DEFAULT_FOOTER,
+  navItems: DEFAULT_NAV_ITEMS,
+  menuSubcats: DEFAULT_MENU_SUBCATS,
+  menuColors: DEFAULT_MENU_COLORS,
+  footerCols: DEFAULT_FOOTER_COLS,
   live: false,
   loaded: false,
 };
@@ -67,6 +126,10 @@ export function SiteProvider({ children }) {
           heroSlides: Array.isArray(d.heroSlides) && d.heroSlides.length ? d.heroSlides : DEFAULT_HERO_SLIDES,
           promos: Array.isArray(d.promos) && d.promos.length ? d.promos : DEFAULT_PROMOS,
           footer: d.footer && d.footer.hotline ? d.footer : DEFAULT_FOOTER,
+          navItems: Array.isArray(d.navItems) && d.navItems.length ? d.navItems : DEFAULT_NAV_ITEMS,
+          menuSubcats: d.menuSubcats && typeof d.menuSubcats === "object" && !Array.isArray(d.menuSubcats) ? d.menuSubcats : DEFAULT_MENU_SUBCATS,
+          menuColors: Array.isArray(d.menuColors) && d.menuColors.length ? d.menuColors : DEFAULT_MENU_COLORS,
+          footerCols: Array.isArray(d.footerCols) && d.footerCols.length ? d.footerCols : DEFAULT_FOOTER_COLS,
           live: true,
           loaded: true,
         });

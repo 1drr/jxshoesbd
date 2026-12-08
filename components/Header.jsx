@@ -9,25 +9,13 @@ import { cx, tk } from "@/lib/format";
 import { IconCart, IconHeart, IconUser, IconSearch, IconChevron, IconLocation, IconPhone, IconClock, IconTrending, IconX } from "./Icons";
 import { BRANDS as STATIC_BRANDS, CATEGORY_META } from "@/data/products";
 import { useCatalog } from "@/lib/catalog";
-import { useSite, DEFAULT_PROMOS } from "@/lib/site";
+import { useSite, DEFAULT_PROMOS, DEFAULT_NAV_ITEMS, DEFAULT_MENU_SUBCATS, DEFAULT_MENU_COLORS } from "@/lib/site";
 
-/* ── mega menu data (mirrors real catalog) ── */
-const NAV_ITEMS = [
-  { key: "sale", label: "Sale", href: "/shop?sale=1", accent: true },
-  { key: "men", label: "Men", href: "/shop/men" },
-  { key: "women", label: "Women", href: "/shop/women" },
-  { key: "kids", label: "Kids", href: "/shop/boys" },
-  { key: "brands", label: "Brands", href: "/shop" },
-];
+/* ── mega menu data: admin-editable (audit follow-up) ──
+   Nav items, dropdown column lists and the By Color list come from D1 settings
+   (navItems / menuSubcats / menuColors) via SiteProvider; the DEFAULT_* values
+   are the static fallbacks. Keys men/women/kids/brands keep their mega panels. */
 
-const SUBCATS = {
-  /* men "Boots" is allowed server-side but no Boots styles exist in the catalog
-     yet — listing it here would link every visitor to a zero-result filter */
-  men: ["Formal Shoes", "Casual Shoes", "Sports Shoes", "Sandals", "Loafers"],
-  women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes"],
-};
-
-const MEGA_COLORS = ["Black", "White", "Brown", "Blue", "Red", "Pink", "Grey", "Green", "Beige"];
 const COLOR_HEX = {
   Black: "#171717", White: "#f5f5f5", Brown: "#6b3f23", Blue: "#1e3a8a",
   Red: "#ec1e24", Pink: "#ec4899", Grey: "#6b7280", Green: "#556b2f", Beige: "#d9c8a9",
@@ -279,24 +267,29 @@ function FeatureCard({ img, label, href }) {
 
 function MegaPanel({ item, pathname }) {
   const { products, categorySizes } = useCatalog();
-  const { brands: BRANDS } = useSite();
+  const { brands: BRANDS, menuSubcats, menuColors } = useSite();
   const sizesFor = (cat) => categorySizes?.[cat]?.sizes || CATEGORY_META[cat]?.sizes || [];
   const qs = (k, v) => `?${k}=${encodeURIComponent(v)}`;
+  const subsFor = (group) => {
+    const list = menuSubcats?.[group];
+    return Array.isArray(list) && list.length ? list : DEFAULT_MENU_SUBCATS[group] || [];
+  };
+  const COLORS = menuColors?.length ? menuColors : DEFAULT_MENU_COLORS;
 
   if (item.key === "men" || item.key === "women") {
     const cat = item.key;
     const sizes = sizesFor(cat);
-    const subs = SUBCATS[cat];
+    const subs = subsFor(cat);
     return (
       <div className="grid grid-cols-12 gap-6 px-8 py-8">
         <div className="col-span-2"><MegaCol title="All Shoes">{subs.map((s) => <MegaLink key={s} href={`/shop/${cat}${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2"><MegaCol title="Brands">{BRANDS.filter((b) => products.some((p) => p.brand === b.name && p.category === cat)).map((b) => <MegaLink key={b.slug} href={`/shop${qs("brand", b.name)}`}>{b.name}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2">
           <MegaCol title="By Color">
-            {MEGA_COLORS.map((c) => (
+            {COLORS.map((c) => (
               <MegaLink key={c} href={`/shop${qs("color", c)}`}>
                 <span className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full border border-neutral-300" style={{ backgroundColor: COLOR_HEX[c] }} />
+                  <span className="h-3 w-3 rounded-full border border-neutral-300" style={{ backgroundColor: COLOR_HEX[c] || "#d4d4d4" }} />
                   {c}
                 </span>
               </MegaLink>
@@ -316,19 +309,25 @@ function MegaPanel({ item, pathname }) {
           </MegaCol>
         </div>
         <div className="col-span-2 grid grid-cols-1 content-start gap-4">
-          <FeatureCard img={imgFor(products, cat, subs[0])} label={subs[0]} href={`/shop/${cat}${qs("sub", subs[0])}`} />
-          <FeatureCard img={imgFor(products, cat, subs[1])} label={subs[1]} href={`/shop/${cat}${qs("sub", subs[1])}`} />
+          {subs[0] && <FeatureCard img={imgFor(products, cat, subs[0])} label={subs[0]} href={`/shop/${cat}${qs("sub", subs[0])}`} />}
+          {subs[1] && <FeatureCard img={imgFor(products, cat, subs[1])} label={subs[1]} href={`/shop/${cat}${qs("sub", subs[1])}`} />}
         </div>
       </div>
     );
   }
 
   if (item.key === "kids") {
+    const boys = subsFor("boys"), girls = subsFor("girls");
+    /* kids brands: derive from the live catalog + admin brand list (fallback keeps the old trio) */
+    const kidsBrands = BRANDS.filter((b) => products.some((p) => (p.category === "boys" || p.category === "girls") && p.brand === b.name)).map((b) => b.name);
+    const brandList = kidsBrands.length ? kidsBrands : ["TinyToes", "StepMax", "UrbanAce"];
+    const boysCard = boys.find((s) => s === "School Shoes") || boys[0];
+    const girlsCard = girls.find((s) => s === "Sneakers") || girls[0];
     return (
       <div className="grid grid-cols-12 gap-6 px-8 py-8">
-        <div className="col-span-2"><MegaCol title="Boys">{SUBCATS_SCHOOL.boys.map((s) => <MegaLink key={s} href={`/shop/boys${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
-        <div className="col-span-2"><MegaCol title="Girls">{SUBCATS_SCHOOL.girls.map((s) => <MegaLink key={s} href={`/shop/girls${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
-        <div className="col-span-2"><MegaCol title="Brands">{["TinyToes", "StepMax", "UrbanAce"].map((b) => <MegaLink key={b} href={`/shop${qs("brand", b)}`}>{b}</MegaLink>)}</MegaCol></div>
+        <div className="col-span-2"><MegaCol title="Boys">{boys.map((s) => <MegaLink key={s} href={`/shop/boys${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
+        <div className="col-span-2"><MegaCol title="Girls">{girls.map((s) => <MegaLink key={s} href={`/shop/girls${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
+        <div className="col-span-2"><MegaCol title="Brands">{brandList.map((b) => <MegaLink key={b} href={`/shop${qs("brand", b)}`}>{b}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2">
           <MegaCol title="By Size">
             <div className="flex flex-wrap gap-2 pt-1">
@@ -341,8 +340,8 @@ function MegaPanel({ item, pathname }) {
           </MegaCol>
         </div>
         <div className="col-span-4 grid grid-cols-2 content-start gap-4">
-          <FeatureCard img={imgFor(products, "boys", "School Shoes")} label="School Shoes" href={`/shop/boys${qs("sub", "School Shoes")}`} />
-          <FeatureCard img={imgFor(products, "girls", "Sneakers")} label="Girls' Sneakers" href={`/shop/girls${qs("sub", "Sneakers")}`} />
+          {boysCard && <FeatureCard img={imgFor(products, "boys", boysCard)} label={boysCard} href={`/shop/boys${qs("sub", boysCard)}`} />}
+          {girlsCard && <FeatureCard img={imgFor(products, "girls", girlsCard)} label={girlsCard} href={`/shop/girls${qs("sub", girlsCard)}`} />}
         </div>
       </div>
     );
@@ -367,16 +366,12 @@ function MegaPanel({ item, pathname }) {
   );
 }
 
-const SUBCATS_SCHOOL = {
-  boys: ["Sneakers", "Casual Shoes", "Sports Shoes", "School Shoes"],
-  girls: ["Sandals", "School Shoes", "Sneakers"],
-};
-
 export default function Header() {
   const { count, wish } = useCart();
   const { user } = useAuth();
   const { products } = useCatalog();
-  const { promos, brands: BRANDS, footer } = useSite();
+  const { promos, brands: BRANDS, footer, navItems: siteNavItems } = useSite();
+  const NAV_ITEMS = siteNavItems?.length ? siteNavItems : DEFAULT_NAV_ITEMS;
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -629,14 +624,7 @@ export default function Header() {
           </div>
 
           <nav className="flex-1 overflow-y-auto px-3 py-3">
-            <MobileSection title="Shop" items={[
-              { label: "Men", href: "/shop/men" },
-              { label: "Women", href: "/shop/women" },
-              { label: "Kids' Boys", href: "/shop/boys" },
-              { label: "Kids' Girls", href: "/shop/girls" },
-              { label: "All Shoes", href: "/shop" },
-              { label: "Sale", href: "/shop?sale=1", accent: true },
-            ]} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+            <MobileSection title="Shop" items={NAV_ITEMS.map((n) => ({ label: n.label, href: n.href, accent: !!n.accent }))} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
 
             <MobileSection title="Brands" items={BRANDS.map((b) => ({ label: b.name, href: `/shop?brand=${b.name}` }))} pathname={pathname} onNavigate={() => setMobileOpen(false)} small />
 

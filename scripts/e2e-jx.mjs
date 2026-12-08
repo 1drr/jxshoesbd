@@ -176,9 +176,12 @@ console.log("\n■ STOREFRONT");
   FONT_BLOCK(actx);
   const ap = await actx.newPage();
   ap.on("pageerror", (e) => errors.push("account pageerror: " + e.message));
+  /* unique email per run — the suite must be re-runnable against the same D1
+     (a fixed email would fail register on the second run: already exists) */
+  const custEmail = `nusrat.e2e.${Date.now().toString(36)}@example.com`;
   await ap.goto(BASE + "/register", { waitUntil: "domcontentloaded", timeout: 60000 });
   await ap.locator("input[placeholder='e.g. Rahim Ahmed']").fill("Nusrat Jahan");
-  await ap.locator("input[placeholder='you@example.com']").fill("nusrat@example.com");
+  await ap.locator("input[placeholder='you@example.com']").fill(custEmail);
   await ap.locator("input[placeholder='01XXXXXXXXX']").fill("01912345678");
   const pwds = ap.locator("input[type='password']");
   await pwds.nth(0).fill("secret6");
@@ -189,7 +192,7 @@ console.log("\n■ STOREFRONT");
   await ap.waitForTimeout(800);
   check("s8 register → real session dashboard", await ap.locator("h1:has-text('Hello, Nusrat')").isVisible());
   const sess = await ap.evaluate(async () => (await (await fetch("/api/auth/session")).json()));
-  check("s8 session endpoint returns user, no hash", sess.user?.email === "nusrat@example.com" && !JSON.stringify(sess).includes("password_hash"));
+  check("s8 session endpoint returns user, no hash", sess.user?.email === custEmail && !JSON.stringify(sess).includes("password_hash"));
 
   // logged-in order
   await ap.goto(BASE + "/product/velora-classic-pump-heel", { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -228,7 +231,7 @@ console.log("\n■ STOREFRONT");
   await ap.waitForTimeout(800);
   await ap.goto(BASE + "/login", { waitUntil: "domcontentloaded", timeout: 60000 });
   await sleep(1200); /* let React hydrate before submitting */
-  await ap.locator("input[type='email']").fill("nusrat@example.com");
+  await ap.locator("input[type='email']").fill(custEmail);
   await ap.locator("input[type='password']").fill("secret6");
   await ap.locator("button:has-text('Sign In')").click();
   await sleep(1500);
@@ -346,7 +349,8 @@ console.log("\n■ ADMIN PANEL");
   await page.locator("button:has-text('Add Product')").first().click();
   await page.waitForTimeout(1000);
   await page.locator("input[placeholder='e.g. RegalStep Oxford Formal Shoe']").fill("Audit Test Runner Sneaker");
-  await page.locator("button:has-text('Men')").first().click();
+  /* exact text: has-text('Men') would also hit the sidebar "Pages & Menu" (substring) */
+  await page.locator("button", { hasText: /^Men$/ }).click();
   await page.locator("label:has-text('Price (Tk) *') input").fill("2450");
   await page.locator("label:has-text('Old price (Tk)') input").fill("2999");
   await page.locator("button", { hasText: /^9$/ }).first().click();
@@ -440,25 +444,30 @@ console.log("\n■ ADMIN PANEL");
   check("a9 customers listed after orders", await page.locator("text=Rahim Ahmed").first().isVisible());
   await page.locator("input[placeholder*='Search by name']").fill("Temp Buyer");
   await page.waitForTimeout(400);
-  check("a9 customer search narrows", (await page.locator("table tbody tr").count()) === 1);
-  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
-  await page.waitForTimeout(300);
-  await page.locator('div[role="dialog"] button:has-text("Delete")').click();
-  await page.waitForTimeout(1000);
+  const tempRows = await page.locator("table tbody tr").count();
+  check("a9 customer search narrows", tempRows === 1, `${tempRows}`);
+  if (tempRows === 1) {
+    await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+    await page.waitForTimeout(300);
+    await page.locator('div[role="dialog"] button:has-text("Delete")').click();
+    await page.waitForTimeout(1000);
+  }
   check("a9 customer deleted", await page.locator("text=No customers match your search.").isVisible());
   await page.screenshot({ path: SHOTS + "/admin-customers.png" });
 
   // delete the throwaway order
   await page.locator("button:has-text('Orders')").first().click();
   await page.waitForTimeout(1000);
-  const throwRow = page.locator("tr", { hasText: throwNo });
-  await throwRow.locator("button:has-text('View')").click();
-  await page.waitForTimeout(500);
-  await page.locator("button:has-text('Delete order permanently')").click();
-  await page.waitForTimeout(300);
-  await page.locator('div[role="dialog"] button:has-text("Delete")').click();
-  await page.waitForTimeout(1000);
-  check("a8b throwaway order deleted", (await page.locator(`tr:has-text('${throwNo}')`).count()) === 0);
+  if (throwNo) {
+    const throwRow = page.locator("tr", { hasText: throwNo });
+    await throwRow.locator("button:has-text('View')").click();
+    await page.waitForTimeout(500);
+    await page.locator("button:has-text('Delete order permanently')").click();
+    await page.waitForTimeout(300);
+    await page.locator('div[role="dialog"] button:has-text("Delete")').click();
+    await page.waitForTimeout(1000);
+    check("a8b throwaway order deleted", (await page.locator(`tr:has-text('${throwNo}')`).count()) === 0);
+  }
 
   // a10 settings
   await page.locator("button:has-text('Settings')").first().click();
@@ -513,12 +522,22 @@ console.log("\n■ ADMIN PANEL");
   await page.waitForTimeout(1200);
   // footer
   await page.locator("label:has-text('Hotline *') input").fill("09612-999999");
-  await page.locator("button:has-text('Save footer')").click();
+  await page.locator("button", { hasText: /^Save footer$/ }).click(); // exact: "Save footer columns" lives on the same card list
   await page.waitForTimeout(1200);
   const cfg2 = await page.evaluate(async () => (await (await fetch("/api/config")).json()));
   check("a11 promos live", (cfg2.promos || [])[0] === "AUDIT TICKER MESSAGE ONE");
   check("a11 brands live", (cfg2.brands || []).some((b) => b.name === "TestBrand"));
   check("a11 footer live", cfg2.footer?.hotline === "09612-999999");
+
+  // a11-footerCols: footer link columns (audit follow-up)
+  await page.locator("input[aria-label='Column 1 title']").fill("Company");
+  await page.locator("button:has-text('Save footer columns')").click();
+  await page.waitForTimeout(1200);
+  const colsCfg = await page.evaluate(async () => (await (await fetch("/api/config")).json()).footerCols);
+  check("a11 footer column renamed → /api/config", colsCfg?.[0]?.title === "Company", JSON.stringify(colsCfg?.map((c) => c.title)));
+  await page.locator("input[aria-label='Column 1 title']").fill("About");
+  await page.locator("button:has-text('Save footer columns')").click();
+  await page.waitForTimeout(800);
   const hctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   FONT_BLOCK(hctx);
   const hp = await hctx.newPage();
@@ -530,6 +549,93 @@ console.log("\n■ ADMIN PANEL");
   await hp.close();
   await hctx.close();
   await page.screenshot({ path: SHOTS + "/admin-storefront.png" });
+
+  // a11b Pages & Menu (audit follow-up): static pages + nav + mega columns
+  await page.locator("button:has-text('Pages & Menu')").first().click();
+  await page.waitForTimeout(1200);
+  // header navigation: add an item, save, verify /api/config
+  await page.locator("button:has-text('+ Add nav item')").click();
+  await page.locator("input[aria-label='Nav item 6 label']").fill("Outlet");
+  await page.locator("input[aria-label='Nav item 6 link']").fill("/shop?sale=1");
+  await page.locator("button:has-text('Save navigation')").click();
+  await page.waitForTimeout(1200);
+  let navCfg = await page.evaluate(async () => (await (await fetch("/api/config")).json()).navItems);
+  check("a11b nav item added → /api/config", Array.isArray(navCfg) && navCfg.some((n) => n.label === "Outlet" && n.key === "outlet"), JSON.stringify(navCfg?.map((n) => n.label)));
+  // mega menu columns: append a Men subcategory, save both keys with one button
+  const menBox = page.locator("textarea[aria-label='men subcategories']");
+  const menVal = await menBox.inputValue();
+  await menBox.fill(menVal + "\nAudit Subcat");
+  await page.locator("button:has-text('Save menu columns')").click();
+  await page.waitForTimeout(1200);
+  const subsCfg = await page.evaluate(async () => (await (await fetch("/api/config")).json()).menuSubcats);
+  check("a11b mega column entry live", (subsCfg?.men || []).includes("Audit Subcat"), JSON.stringify(subsCfg?.men));
+  // terms page: edit section 1 title via UI → public API serves the override
+  await page.locator("input[aria-label='terms section 1 title']").fill("1. AUDIT TERMS SECTION");
+  await page.locator("button:has-text('Save terms page')").click();
+  await page.waitForTimeout(1200);
+  const termsApi = await page.evaluate(async () => (await (await fetch("/api/pages/terms")).json()).page);
+  check("a11b /api/pages/terms serves saved override", termsApi?.sections?.[0]?.title === "1. AUDIT TERMS SECTION", JSON.stringify(termsApi?.sections?.[0]?.title));
+  // about page: change first stat via UI → public API serves the override
+  await page.locator("input[aria-label='Stat 1 value']").fill("13+");
+  await page.locator("button:has-text('Save about page')").click();
+  await page.waitForTimeout(1200);
+  const aboutApi = await page.evaluate(async () => (await (await fetch("/api/pages/about")).json()).page);
+  check("a11b /api/pages/about serves saved override", aboutApi?.stats?.[0]?.value === "13+", JSON.stringify(aboutApi?.stats?.[0]));
+  await page.screenshot({ path: SHOTS + "/admin-pages.png" });
+
+  // storefront renders the D1 page overrides + new nav item (fresh context)
+  const vctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  FONT_BLOCK(vctx);
+  const vp = await vctx.newPage();
+  vp.on("pageerror", (e) => errors.push("pages pageerror: " + e.message));
+  await vp.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await vp.waitForTimeout(2000);
+  check("a11b storefront header shows new nav item", await vp.locator("nav a:has-text('Outlet')").first().isVisible());
+  await vp.goto(BASE + "/terms", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await vp.waitForTimeout(2000);
+  check("a11b /terms renders D1 override", await vp.locator("text=1. AUDIT TERMS SECTION").first().isVisible());
+  await vp.goto(BASE + "/about", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await vp.waitForTimeout(2000);
+  check("a11b /about renders D1 override", (await vp.locator("body").textContent()).includes("13+"));
+  await vp.goto(BASE + "/privacy", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await vp.waitForTimeout(2000);
+  check("a11b /privacy still renders bundled default", await vp.locator("text=Cookies and local storage").first().isVisible());
+  const ovOverflow = await vp.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, 0));
+  check("a11b /terms no horizontal overflow 1280", ovOverflow === 0, `${ovOverflow}px`);
+  await vp.close();
+  await vctx.close();
+
+  // a11c negative validation + guards
+  const neg = await page.evaluate(async () => {
+    const put = (body) => fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json", "X-Admin-CSRF": "1", Origin: location.origin }, body: JSON.stringify(body) });
+    return [
+      await put({ navItems: [{ key: "x", label: "X", href: "javascript:alert(1)" }] }).then((r) => r.status),
+      await put({ footerCols: Array.from({ length: 5 }, (_, i) => ({ title: "C" + i, links: [{ label: "L", href: "/shop" }] })) }).then((r) => r.status),
+      await put({ pageTerms: { title: "T", sections: [] } }).then((r) => r.status),
+      await put({ menuSubcats: { men: Array.from({ length: 13 }, (_, i) => "S" + i) } }).then((r) => r.status),
+    ];
+  });
+  check("a11c invalid page/menu payloads rejected (400)", neg.every((s) => s === 400), JSON.stringify(neg));
+  const bogus = await page.evaluate(async () => (await fetch("/api/pages/bogus")).status);
+  check("a11c unknown /api/pages slug → 404", bogus === 404, `${bogus}`);
+
+  // a11c restore demo-clean content
+  await page.locator("input[aria-label='terms section 1 title']").fill("1. About these terms");
+  await page.locator("button:has-text('Save terms page')").click();
+  await page.waitForTimeout(1000);
+  await page.locator("input[aria-label='Stat 1 value']").fill("12+");
+  await page.locator("button:has-text('Save about page')").click();
+  await page.waitForTimeout(1000);
+  await page.locator("textarea[aria-label='men subcategories']").fill(menVal);
+  await page.locator("button:has-text('Save menu columns')").click();
+  await page.waitForTimeout(1000);
+  await page.locator("button[title='Remove nav item']").last().click();
+  await page.locator("button:has-text('Save navigation')").click();
+  await page.waitForTimeout(1200);
+  navCfg = await page.evaluate(async () => (await (await fetch("/api/config")).json()).navItems);
+  check("a11c nav restored to 5 default items", Array.isArray(navCfg) && navCfg.length === 5 && !navCfg.some((n) => n.label === "Outlet"), `${navCfg?.length}`);
+  const termsRest = await page.evaluate(async () => (await (await fetch("/api/pages/terms")).json()).page);
+  check("a11c terms override restored", termsRest?.sections?.[0]?.title === "1. About these terms", JSON.stringify(termsRest?.sections?.[0]?.title));
 
   // a14 CSRF guard (session valid, header missing)
   const csrfStatus = await page.evaluate(async () => {
@@ -556,7 +662,9 @@ console.log("\n■ ADMIN PANEL");
 
   // a12 401-recovery: expire session, then a save attempt shows Login
   await ctx.clearCookies();
-  await page.locator("button:has-text('Save footer')").click().catch(() => {});
+  await page.locator("button:has-text('Storefront')").first().click(); // a11c left us on Pages & Menu
+  await page.waitForTimeout(800);
+  await page.locator("button", { hasText: /^Save footer$/ }).click().catch(() => {});
   await page.waitForTimeout(800);
   check("a12 expired session → login view, section kept", await page.locator("text=Sign in to manage your store").isVisible());
 
