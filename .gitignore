@@ -18,3 +18,5 @@ nohup.out
 .DS_Store
 .wrangler
 .dev.vars
+.dev/
+.wrangler/
