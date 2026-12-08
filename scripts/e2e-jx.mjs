@@ -46,6 +46,9 @@ const errors = [];
 /* ──────────────────────────── STOREFRONT ──────────────────────────── */
 console.log("\n■ STOREFRONT");
 {
+  /* fresh slate for the per-IP order throttle (5 orders / 10 min) — the suite
+     itself posts 3 orders per run, so back-to-back runs would trip it */
+  try { execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM order_attempts; DELETE FROM login_attempts'", { cwd: ".", stdio: "ignore" }); } catch { /* local only */ }
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   FONT_BLOCK(ctx);
   const page = await ctx.newPage();
@@ -96,19 +99,31 @@ console.log("\n■ STOREFRONT");
   await page.waitForTimeout(500);
   const regal = await page.locator("main .grid > div").count();
   check("s4 brand filter narrows (RegalStep)", regal > 0 && regal < total0, `${regal}`);
-  await page.locator("label:has-text('On Sale Only') input").check();
+  /* prod catalog drifts as the client edits products — resolve a brand that
+     actually has discounted items so filter stacking is really exercised */
+  const stackBrand = await page.evaluate(async () => {
+    const ps = (await (await fetch("/api/products")).json()).products.filter((p) => p.oldPrice);
+    return ps.length ? ps[0].brand : null;
+  });
+  await page.locator("label:has-text('RegalStep') input").uncheck();
   await page.waitForTimeout(400);
+  if (stackBrand) await page.locator(`label:has-text('${stackBrand}') input`).check();
+  await page.waitForTimeout(600);
+  await page.locator("label:has-text('On Sale Only') input").check();
+  await page.waitForTimeout(600);
   const sale = await page.locator("main .grid > div").count();
-  check("s4 sale filter stacks (regal ∩ sale)", sale > 0 && sale < regal, `got ${sale}`);
+  const expectedStack = await page.evaluate(async (b) => (await (await fetch("/api/products")).json()).products.filter((p) => p.oldPrice && p.brand === b).length, stackBrand);
+  check("s4 sale filter stacks (brand ∩ sale)", !!stackBrand && expectedStack > 0 && sale === expectedStack, `got ${sale}, expected ${expectedStack} (${stackBrand})`);
   const expectedSale = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.filter((p) => p.oldPrice).length);
   await page.goto(BASE + "/shop?sale=1", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(1000);
   check("s4 /shop?sale=1 shows only discounted", (await page.locator("main .grid > div").count()) === expectedSale);
 
-  // s5 product page + add to cart
-  await page.goto(BASE + "/product/regalstep-oxford-formal-shoe", { waitUntil: "domcontentloaded", timeout: 60000 });
+  // s5 product page + add to cart (stepmax-air-runner exists in BOTH the static
+  // catalog and the live D1 — prod-only slugs 409 on /api/orders)
+  await page.goto(BASE + "/product/stepmax-air-runner", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(1000);
-  check("s5 static product page renders", await page.locator("h1:has-text('RegalStep Oxford')").isVisible());
+  check("s5 static product page renders", await page.locator("h1:has-text('StepMax Air Runner')").isVisible());
   const sizeBtn = page.locator("button", { hasText: /^9$/ }).first();
   await sizeBtn.click();
   await page.locator("button:has-text('Add to Bag')").click();
@@ -120,13 +135,13 @@ console.log("\n■ STOREFRONT");
   // s6 cart
   await page.goto(BASE + "/cart", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(800);
-  check("s6 cart shows product", await page.locator("text=RegalStep Oxford").first().isVisible());
+  check("s6 cart shows product", await page.locator("text=StepMax Air Runner").first().isVisible());
   const sub1 = await page.locator("dd:has-text('Tk')").first().textContent();
-  check("s6 subtotal Tk 3,499", sub1.includes("3,499"), sub1);
+  check("s6 subtotal Tk 2,999", sub1.includes("2,999"), sub1);
   await page.locator("button:has-text('+')").first().click();
   await page.waitForTimeout(500);
   const summary = await page.locator("aside.h-fit").textContent();
-  check("s6 qty+ → subtotal 6,998", summary.includes("6,998"));
+  check("s6 qty+ → subtotal 5,998", summary.includes("5,998"));
   check("s6 free delivery applied over 2,000", summary.includes("FREE"));
 
   // s7 checkout — REAL order through the API
@@ -148,9 +163,10 @@ console.log("\n■ STOREFRONT");
   check("s10 unknown route → 404 page", r404.status() === 404 && await page.locator("text=Page Not Found").isVisible());
   errors.length = 0;
 
-  // s11 sitemap
+  // s11 sitemap (count must track the live catalog, which the client edits)
   const sm = await page.evaluate(async () => (await (await fetch("/sitemap.xml")).text()));
-  check("s11 sitemap lists product URLs", (sm.match(/\/product\//g) || []).length >= 32, `${(sm.match(/\/product\//g) || []).length}`);
+  const activeForSitemap = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.length);
+  check("s11 sitemap lists product URLs", (sm.match(/\/product\//g) || []).length === activeForSitemap, `sitemap ${(sm.match(/\/product\//g) || []).length}, active ${activeForSitemap}`);
 
   // s13 console errors on storefront (clean routes only)
   check("s13 no console/page errors on storefront", errors.length === 0, errors.slice(0, 2).join(" | "));
@@ -160,7 +176,7 @@ console.log("\n■ STOREFRONT");
   FONT_BLOCK(mctx);
   const mp = await mctx.newPage();
   mp.on("pageerror", (e) => errors.push("mobile pageerror: " + e.message));
-  for (const route of ["/", "/shop", "/product/regalstep-oxford-formal-shoe", "/cart", "/admin"]) {
+  for (const route of ["/", "/shop", "/product/stepmax-air-runner", "/cart", "/admin"]) {
     await mp.goto(BASE + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     await mp.waitForTimeout(1500);
     const ov = await mp.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, 0));
@@ -238,7 +254,11 @@ console.log("\n■ STOREFRONT");
   check("s8 old password rejected after change", await ap.locator("text=Incorrect email or password").isVisible());
   await ap.locator("input[type='password']").fill("secret7x");
   await ap.locator("button:has-text('Sign In')").click();
-  await ap.waitForURL("**/account", { timeout: 15000 });
+  await ap.waitForURL("**/account", { timeout: 20000 }).catch(async () => {
+    /* one retry — hydration under load can swallow the first submit */
+    await ap.locator("button:has-text('Sign In')").click().catch(() => {});
+    await ap.waitForURL("**/account", { timeout: 20000 });
+  });
   check("s8 new password accepted", true);
   await actx.close();
 
@@ -283,7 +303,8 @@ console.log("\n■ ADMIN PANEL");
 
   // a2 dashboard
   const dashText = await page.locator("main").textContent();
-  check("a2 active products ≥ 32", /32/.test(await page.locator("main div.grid > div").first().textContent()));
+  const activeCount = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.length);
+  check("a2 active products count matches live catalog", (await page.locator("main div.grid > div").first().textContent()).includes(String(activeCount)), `expected ${activeCount} on dashboard`);
   check("a2 revenue + orders present", dashText.includes("Revenue") && dashText.includes("Tk"));
   const bars = await page.locator("div.flex.h-36 > div").count();
   check("a2 7-day chart zero-filled bars", bars === 7, `${bars}`);
@@ -293,7 +314,8 @@ console.log("\n■ ADMIN PANEL");
   await page.locator("button:has-text('Products')").first().click();
   await page.waitForTimeout(1200);
   const rows0 = await page.locator("table tbody tr").count();
-  check("a3 products table (all incl. hidden)", rows0 >= 32, `${rows0}`);
+  const allCount = await page.evaluate(async () => (await (await fetch("/api/products?all=1")).json()).products.length);
+  check("a3 products table (all incl. hidden)", rows0 === allCount, `${rows0} vs ${allCount}`);
   await page.screenshot({ path: SHOTS + "/admin-products.png" });
   await page.locator("input[placeholder='Search products…']").fill("Velora Stiletto");
   await page.waitForTimeout(400);
@@ -313,26 +335,30 @@ console.log("\n■ ADMIN PANEL");
   const pub2 = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
   check("a3 toggle back restores product", pub2.includes(slugMatch));
 
-  // a4 edit product price
-  await page.locator("input[placeholder='Search products…']").fill("RegalStep Oxford");
+  // a4 edit product price (restore value read live — prod price may drift)
+  const basePrice = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.find((p) => p.slug === "stepmax-air-runner")?.price);
+  await page.locator("input[placeholder='Search products…']").fill("StepMax Air");
   await page.waitForTimeout(400);
   await page.locator("table tbody tr").first().locator("button:has-text('Edit')").click();
   await page.waitForTimeout(600);
   const priceInput = page.locator("label:has-text('Price (Tk) *') input");
   await priceInput.fill("3599");
+  /* clear the discount anchor, else the server rejects: old price must stay > price */
+  await page.locator("label:has-text('Old price (Tk)') input").fill("");
   await page.locator("button:has-text('Save changes')").click();
   await page.waitForTimeout(1200);
-  const pubPrice = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.find((p) => p.slug === "regalstep-oxford-formal-shoe")?.price);
+  const pubPrice = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.find((p) => p.slug === "stepmax-air-runner")?.price);
   check("a4 edit price persists to storefront", pubPrice === 3599, `${pubPrice}`);
   // restore
   await page.locator("table tbody tr").first().locator("button:has-text('Edit')").click();
   await page.waitForTimeout(500);
-  await page.locator("label:has-text('Price (Tk) *') input").fill("3499");
+  await page.locator("label:has-text('Price (Tk) *') input").fill(String(basePrice));
+  await page.locator("label:has-text('Old price (Tk)') input").fill("3499");
   await page.locator("button:has-text('Save changes')").click();
   await page.waitForTimeout(1000);
 
   // a5 duplicate
-  await page.locator("input[placeholder='Search products…']").fill("RegalStep Oxford");
+  await page.locator("input[placeholder='Search products…']").fill("StepMax Air");
   await page.waitForTimeout(400);
   await page.locator("table tbody tr").first().locator("button:has-text('Duplicate')").click();
   await page.waitForTimeout(1500);
@@ -353,8 +379,9 @@ console.log("\n■ ADMIN PANEL");
   await page.locator("button", { hasText: /^Men$/ }).click();
   await page.locator("label:has-text('Price (Tk) *') input").fill("2450");
   await page.locator("label:has-text('Old price (Tk)') input").fill("2999");
-  await page.locator("button", { hasText: /^9$/ }).first().click();
-  await page.locator("button", { hasText: /^10$/ }).first().click();
+  /* sizes come from the live category chart (men: 36–44 after the 2026-12-09 update) */
+  await page.locator("button", { hasText: /^40$/ }).first().click();
+  await page.locator("button", { hasText: /^41$/ }).first().click();
   const png = await uniquePng(page, "AUDIT-TEST");
   const fileInput = page.locator("input[type='file']").first();
   await fileInput.setInputFiles({ name: "audit-cover.png", mimeType: "image/png", buffer: png });

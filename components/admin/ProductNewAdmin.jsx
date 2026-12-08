@@ -245,7 +245,7 @@ function Preview({ p }) {
         {sizeList.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-1">
             {sizeList.slice(0, 10).map((s) => (
-              <span key={s} className="rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">UK {s}</span>
+              <span key={s} className="rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">EU {s}</span>
             ))}
             {sizeList.length > 10 && <span className="text-[10px] font-bold text-neutral-400">+{sizeList.length - 10} more</span>}
           </div>

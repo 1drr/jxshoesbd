@@ -4,16 +4,28 @@ import { useEffect, useState } from "react";
 import { api, notify } from "@/lib/admin-api";
 
 const CATEGORIES = [
-  { key: "men", label: "Men" },
-  { key: "women", label: "Women" },
-  { key: "boys", label: "Boys" },
-  { key: "girls", label: "Girls" },
+  { key: "men", label: "Men", from: 36, to: 44 },
+  { key: "women", label: "Women (Ladies)", from: 35, to: 44 },
+  { key: "boys", label: "Boys (Baby)", from: 15, to: 40 },
+  { key: "girls", label: "Girls (Baby)", from: 15, to: 36 },
 ];
+
+/* D1 stores charts as { cat: [size, ...] } (as this panel writes them); accept
+   the legacy { cat: { sizes: [...] } } shape too, in case older data exists. */
+function normalizeChart(chart) {
+  const out = {};
+  for (const [k, v] of Object.entries(chart || {})) {
+    if (Array.isArray(v)) out[k] = v;
+    else if (v && Array.isArray(v.sizes)) out[k] = v.sizes;
+  }
+  return out;
+}
 
 export default function SettingsAdmin() {
   const [categorySizes, setCategorySizes] = useState({});
   const [shipping, setShipping] = useState({ dhaka: 60, outside: 120, freeOver: 2000 });
   const [sizeInput, setSizeInput] = useState("");
+  const [rangeInput, setRangeInput] = useState({});
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,7 +33,7 @@ export default function SettingsAdmin() {
   useEffect(() => {
     api("/api/settings")
       .then(({ settings }) => {
-        if (settings.categorySizes) setCategorySizes(settings.categorySizes);
+        if (settings.categorySizes) setCategorySizes(normalizeChart(settings.categorySizes));
         if (settings.shipping) setShipping(settings.shipping);
       })
       .catch((e) => setError(e.message));
@@ -39,6 +51,26 @@ export default function SettingsAdmin() {
 
   function removeSize(cat, v) {
     setCategorySizes((prev) => ({ ...prev, [cat]: prev[cat].filter((x) => x !== v) }));
+  }
+
+  const setRange = (cat, k, v) =>
+    setRangeInput((prev) => ({ ...prev, [cat]: { ...(prev[cat] || {}), [k]: v } }));
+
+  /* "Set range" fills the whole chart for a category with every whole size
+     from From to To (inclusive). Half sizes can still be added one by one. */
+  function applyRange(cat) {
+    const r = rangeInput[cat] || {};
+    const from = parseInt(r.from, 10);
+    const to = parseInt(r.to, 10);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > 100 || from > to) {
+      const msg = "Range must be whole sizes between 1 and 100, with From ≤ To";
+      setError(msg);
+      notify(msg, "error");
+      return;
+    }
+    const sizes = [];
+    for (let v = from; v <= to; v++) sizes.push(v);
+    setCategorySizes((prev) => ({ ...prev, [cat]: sizes }));
   }
 
   async function save() {
@@ -72,7 +104,7 @@ export default function SettingsAdmin() {
       {/* size charts */}
       <div className="rounded-xl border border-neutral-200 bg-white p-5">
         <p className="text-sm font-extrabold text-neutral-950">Size charts by category</p>
-        <p className="mt-1 text-[13px] text-neutral-500">These sizes appear in shop filters and in the product editor. Changes go live on the storefront instantly.</p>
+        <p className="mt-1 text-[13px] text-neutral-500">These sizes appear in shop filters and in the product editor. Use <b>Set range</b> to fill a category with every whole size from From to To; add half sizes one by one. Changes go live on the storefront instantly.</p>
         <div className="mt-4 space-y-4">
           {CATEGORIES.map((c) => (
             <div key={c.key}>
@@ -92,6 +124,32 @@ export default function SettingsAdmin() {
                     className="w-24 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs outline-none focus:border-red-700"
                   />
                   <button onClick={() => addSize(c.key)} className="rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-700">Add</button>
+                </div>
+                <div className="flex items-center gap-1.5 sm:ml-auto">
+                  <span className="text-[11px] font-bold text-neutral-400">From</span>
+                  <input
+                    type="number" min="1" max="100" value={rangeInput[c.key]?.from ?? ""}
+                    onChange={(e) => setRange(c.key, "from", e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && applyRange(c.key)}
+                    placeholder={String(c.from)}
+                    aria-label={`${c.label} range from`}
+                    className="w-16 rounded-lg border border-neutral-200 px-2 py-1.5 text-xs outline-none focus:border-red-700"
+                  />
+                  <span className="text-[11px] font-bold text-neutral-400">To</span>
+                  <input
+                    type="number" min="1" max="100" value={rangeInput[c.key]?.to ?? ""}
+                    onChange={(e) => setRange(c.key, "to", e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && applyRange(c.key)}
+                    placeholder={String(c.to)}
+                    aria-label={`${c.label} range to`}
+                    className="w-16 rounded-lg border border-neutral-200 px-2 py-1.5 text-xs outline-none focus:border-red-700"
+                  />
+                  <button
+                    onClick={() => applyRange(c.key)}
+                    className="rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-700 hover:bg-red-700 hover:text-white"
+                  >
+                    Set range
+                  </button>
                 </div>
               </div>
             </div>

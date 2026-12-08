@@ -8,10 +8,27 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { PRODUCTS, CATEGORY_META as STATIC_META } from "@/data/products";
 
-const CatalogContext = createContext({ products: PRODUCTS, categorySizes: STATIC_META, live: false, loaded: false });
+/* Size charts are stored in D1 as { cat: [size, ...] } (plain arrays, the shape
+   the admin Settings panel writes) while the bundled static meta uses the
+   legacy { name, sizes } shape. Normalize every entry to a sorted array so
+   storefront consumers (shop filter, mega menu) can read categorySizes[cat]
+   directly — previously arrays hit the `.sizes` fallback and the admin chart
+   silently never reached the storefront. */
+function normalizeChart(chart) {
+  const out = {};
+  for (const [k, v] of Object.entries(chart || {})) {
+    if (Array.isArray(v)) out[k] = [...v].sort((a, b) => a - b);
+    else if (v && Array.isArray(v.sizes)) out[k] = [...v.sizes].sort((a, b) => a - b);
+  }
+  return out;
+}
+
+const STATIC_SIZES = normalizeChart(STATIC_META);
+
+const CatalogContext = createContext({ products: PRODUCTS, categorySizes: STATIC_SIZES, live: false, loaded: false });
 
 export function CatalogProvider({ children }) {
-  const [state, setState] = useState({ products: PRODUCTS, categorySizes: STATIC_META, live: false, loaded: false });
+  const [state, setState] = useState({ products: PRODUCTS, categorySizes: STATIC_SIZES, live: false, loaded: false });
 
   useEffect(() => {
     let alive = true;
@@ -23,7 +40,7 @@ export function CatalogProvider({ children }) {
         const list = d.products.map((p) => ({ ...p, images: p.images?.length ? p.images : PRODUCTS.find((s) => s.slug === p.slug)?.images || [] }));
         setState({
           products: list,
-          categorySizes: d.categorySizes && Object.keys(d.categorySizes).length ? { ...STATIC_META, ...d.categorySizes } : STATIC_META,
+          categorySizes: { ...STATIC_SIZES, ...normalizeChart(d.categorySizes) },
           live: !!d.live,
           loaded: true,
         });

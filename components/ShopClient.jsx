@@ -69,10 +69,10 @@ export default function ShopClient({ categorySlug, title }) {
   }
 
   const availableSizes = categorySlug
-    ? categorySizes?.[categorySlug]?.sizes || CATEGORY_META[categorySlug]?.sizes || []
+    ? categorySizes?.[categorySlug] || CATEGORY_META[categorySlug]?.sizes || []
     : [...new Set([
-        ...(categorySizes?.men?.sizes || CATEGORY_META.men.sizes),
-        ...(categorySizes?.women?.sizes || CATEGORY_META.women.sizes),
+        ...(categorySizes?.men || CATEGORY_META.men.sizes),
+        ...(categorySizes?.women || CATEGORY_META.women.sizes),
       ])].sort((a, b) => a - b);
 
   const filtered = useMemo(() => {
@@ -182,7 +182,7 @@ export default function ShopClient({ categorySlug, title }) {
         </div>
       </Section>
 
-      <Section title="Size (UK)">
+      <Section title="Size (EU)">
         <div className="flex flex-wrap gap-2">
           {availableSizes.map((s) => (
             <button

@@ -155,7 +155,7 @@ export default function ProductDetail({ product }) {
           {/* sizes */}
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-bold text-neutral-900">Select Size (UK)</p>
+              <p className="text-sm font-bold text-neutral-900">Select Size (EU)</p>
               <Link href="#" className="text-xs font-semibold text-red-700 hover:underline">Size Guide</Link>
             </div>
             <div className="flex flex-wrap gap-2.5">

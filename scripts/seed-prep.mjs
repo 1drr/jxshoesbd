@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const ORIGIN = "https://jxshoesbd.pages.dev";
+const ORIGIN = "https://jxshoesbd.com";
 const IMG_TMP = "/tmp/seed-imgs"  /* scratch dir; downloads live prod images */;
 const PUB_IMG = "./public/img/products";
 fs.mkdirSync(IMG_TMP, { recursive: true });

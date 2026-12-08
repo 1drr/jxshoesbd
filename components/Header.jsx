@@ -268,7 +268,7 @@ function FeatureCard({ img, label, href }) {
 function MegaPanel({ item, pathname }) {
   const { products, categorySizes } = useCatalog();
   const { brands: BRANDS, menuSubcats, menuColors } = useSite();
-  const sizesFor = (cat) => categorySizes?.[cat]?.sizes || CATEGORY_META[cat]?.sizes || [];
+  const sizesFor = (cat) => categorySizes?.[cat] || CATEGORY_META[cat]?.sizes || [];
   const qs = (k, v) => `?${k}=${encodeURIComponent(v)}`;
   const subsFor = (group) => {
     const list = menuSubcats?.[group];

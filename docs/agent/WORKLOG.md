@@ -1,5 +1,26 @@
 # Worklog
 
+## 2026-12-09 (a) — Category size charts: client ranges (EU) + From→To range setter in admin Settings
+
+**Task (client, in Bengali):** the shoe sizes per category must be — Baby Boys **15–40**, Girls Baby **15–36**, Ladies **35–44**, Men **36–44** — implemented in the admin panel.
+
+**Work done:**
+- **Admin Settings → "Size charts by category"** (`components/admin/SettingsAdmin.jsx`): each category now has **From / To inputs + "Set range"** which fills the whole chart with every whole size in the range (inclusive, validated 1–100, From ≤ To, error toast otherwise). The per-size chips + "Add size" input stay for fine-tuning (half sizes). Category labels got the client's naming (Women (Ladies), Boys (Baby), Girls (Baby)) and the From/To placeholders show the client's standard ranges (36/44, 35/44, 15/40, 15/36). `normalizeChart()` accepts the legacy `{cat:{sizes:[…]}}` shape defensively.
+- **Client's ranges applied as the data baseline** (D1 `settings.categorySizes`, plain arrays): men `[36…44]`, women `[35…44]`, boys `[15…40]`, girls `[15…36]` — locally for tests and remotely in production (see below).
+- **Storefront shape bug fixed** (found while wiring this up): the admin writes charts as plain arrays, but `ShopClient.jsx` and `Header.jsx` read `categorySizes[cat]?.sizes` — arrays have no `.sizes`, so the admin-configured chart **never reached the shop filter or the mega menu** (they silently fell back to the bundled static meta). `lib/catalog.jsx` now normalizes every entry to a sorted array at the single merge point (`STATIC_SIZES` fallback + live D1 override); the two consumers read `categorySizes[cat]` directly.
+- **Size system labels UK → EU**: the new ranges are EU-style, so `Select Size (UK)` → `Select Size (EU)` (`ProductDetail.jsx`), shop filter `Size (UK)` → `Size (EU)` (`ShopClient.jsx`), admin product-card preview chips `UK {s}` → `EU {s}` (`ProductNewAdmin.jsx`).
+- **E2E suite drift fixes** (`scripts/e2e-jx.mjs` — production data changed under the tests since 2026-12-08: the Oxford product was removed by the client and counts shifted): s5–s7 + a4/a5 moved to `stepmax-air-runner` (exists in both static catalog and live D1; a prod-only slug gets 409 from `/api/orders`); a4 reads + restores the price live and clears the discount anchor (server rule: old price > price); s4 sale-stacking resolves a brand that actually has discounted items; a2/a3 + s11 sitemap counts are data-driven instead of hardcoding 32; suite start clears `order_attempts` + `login_attempts` (3 orders/run trips the 5-per-10-min throttle on back-to-back runs); one hydration retry on the s8 re-login. **No product/save validation was weakened — a4's first failure was the server's real "Old price must be higher than price" rejection.**
+- `scripts/seed-prep.mjs`: seeding origin switched from the dead old-account `jxshoesbd.pages.dev` to `https://jxshoesbd.com`.
+
+**Verification (all local, real runs):**
+- `npm run build` clean; local stack (`wrangler pages dev out`, local D1 with 3 migrations + production-catalog seed + local R2 56/56 images served).
+- **E2E 102/102 PASS ×2 runs in a row, 0 console errors** (first runs surfaced only the prod-data drift + two genuine test bugs, fixed above).
+- Visual check: Settings renders the 4 charts with From/To + Set range per category; `/shop/men` filter shows exactly 36–44 under "Size (EU)"; no "UK" strings left in UI.
+
+**Deploy (client's standing gate: push+deploy after all-green local tests):** pushed `main` → deployed → production D1 `categorySizes` updated to the client's ranges via `wrangler d1 execute --remote` → `prod-verify` on https://jxshoesbd.com green (see PROJECT_STATE for the commit/deploy ids).
+
+**Files:** changed — `components/admin/SettingsAdmin.jsx`, `components/ShopClient.jsx`, `components/Header.jsx`, `components/ProductDetail.jsx`, `components/admin/ProductNewAdmin.jsx`, `lib/catalog.jsx`, `scripts/e2e-jx.mjs`, `scripts/seed-prep.mjs`, `docs/agent/{WORKLOG,PROJECT_STATE}.md`. No schema/migration changes; no admin-API changes (existing `PUT /api/settings` validation already accepts the ranges).
+
 ## 2026-12-08 (i) — Brand pass: site title "JX Shoes", favicon set, OG image, per-page SEO, footer admin link removed
 
 **Task (client):** on a separate local branch (`agent/discovery-20261208`) — 1) professional OG, 2) favicon built from the logo's icon mark (mark separated from the logotype), 3) site title "JX Shoes", 4) remove the admin-panel login link from the footer, 5) per-page SEO. Branch stayed local until the client approved push + deploy (approved later the same day, gated on all local tests being green).
