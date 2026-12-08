@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BRANDS, CATEGORY_META, discountPct } from "@/data/products";
+import { CATEGORY_META, discountPct } from "@/data/products";
 import { useCatalog } from "@/lib/catalog";
+import { useSite } from "@/lib/site";
 import ProductCard from "@/components/ProductCard";
 import { cx } from "@/lib/format";
 
@@ -48,6 +49,7 @@ function Section({ title, children }) {
 export default function ShopClient({ categorySlug, title }) {
   const params = useSearchParams();
   const { products: PRODUCTS, categorySizes } = useCatalog();
+  const { brands: BRANDS } = useSite(); /* admin-controlled brand list (audit G-3) */
   const [cats, setCats] = useState(categorySlug ? [categorySlug] : []);
   const [subcats, setSubcats] = useState(params.get("sub") ? [params.get("sub")] : []);
   const [brands, setBrands] = useState(params.get("brand") ? [params.get("brand")] : []);

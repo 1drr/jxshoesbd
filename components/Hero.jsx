@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/format";
+import { useSite } from "@/lib/site";
 import { IconArrowRight } from "./Icons";
 
 /*
@@ -12,71 +13,14 @@ import { IconArrowRight } from "./Icons";
  * on every device: stage height = 100svh minus the real header chrome
  * (promo ticker + nav, measured in JS → --chrome), so ticker + header + hero
  * exactly cover the fold. Art direction via <picture> on ORIENTATION: tall
- * 768×1536 crop in portrait, wide 1536×768 crop in landscape.
+ * crop in portrait, wide crop in landscape.
  * Controls: one floating bottom-center pill — prev arrow, dash indicators,
  * pause, next arrow (safe-area aware). Swipe + keyboard arrows still work.
- * Slide images are generated studio shots (no baked-in text); copy is HTML.
+ * Slide content is admin-controlled (audit G-4): SiteProvider serves the
+ * slides saved in D1 settings (image, copy, CTAs, order); the bundled
+ * /hero/<id>-{wide,tall}.jpg files are the static fallback. Admin slides
+ * carry one image URL applied to both orientations (object-fit covers).
  */
-
-const SLIDES = [
-  {
-    id: "sneakers",
-    alt: "White and red chunky retro sneakers floating over a warm terracotta studio backdrop",
-    accent: "#ec1e24",
-    chip: "New Season Drop",
-    title: "EVERY STEP,\nA STATEMENT",
-    sub: "Fresh street-ready sneakers for men & women — up to 40% off select styles.",
-    ctas: [
-      { label: "Shop Sneakers", href: "/shop", primary: true },
-      { label: "Today's Deals", href: "/shop?sale=1" },
-    ],
-  },
-  {
-    id: "heels",
-    alt: "Red suede stiletto party heels on a rich rosewood studio backdrop",
-    accent: "#f472b6",
-    chip: "Trending Now",
-    title: "MADE TO\nTURN HEADS",
-    sub: "Party heels and everyday flats, styled for every occasion.",
-    ctas: [{ label: "Shop Women", href: "/shop/women", primary: true }],
-  },
-  {
-    id: "formal",
-    alt: "Polished dark brown leather oxford shoes on a deep teal studio backdrop",
-    accent: "#38bdf8",
-    chip: "Office Icons",
-    title: "OWN THE\nBOARDROOM",
-    sub: "Polished leather formals built for long days and big meetings.",
-    ctas: [{ label: "Shop Men", href: "/shop/men", primary: true }],
-  },
-  {
-    id: "kids",
-    alt: "Small blue and yellow kids' sneakers on a fresh green studio backdrop",
-    accent: "#fbbf24",
-    chip: "Back to School",
-    title: "BUILT FOR\nPLAYTIME",
-    sub: "School and play shoes kids actually love to wear.",
-    ctas: [{ label: "Shop Kids", href: "/shop/boys", primary: true }],
-  },
-  {
-    id: "sandals",
-    alt: "Beige women's strappy flat sandals on a dusty rose studio backdrop",
-    accent: "#a855f7",
-    chip: "Summer '26",
-    title: "FEEL THE\nBREEZE",
-    sub: "Easy, airy sandals for slow mornings and long evenings.",
-    ctas: [{ label: "Shop Sandals", href: "/shop/women", primary: true }],
-  },
-  {
-    id: "running",
-    alt: "Grey and orange lightweight running shoes on a warm slate studio backdrop",
-    accent: "#f97316",
-    chip: "Performance",
-    title: "RUN FURTHER,\nFASTER",
-    sub: "Lightweight sports shoes with grip that keeps up with you.",
-    ctas: [{ label: "Shop Sports", href: "/shop/men", primary: true }],
-  },
-];
 
 function Chevron({ dir }) {
   return (
@@ -86,25 +30,31 @@ function Chevron({ dir }) {
   );
 }
 
-const FIRST = "sneakers"; /* eager + high priority: the LCP slide */
+const FIRST = 0; /* eager + high priority: the LCP slide is always index 0 */
+
+/* bundled art-directed crops for the static fallback slides */
+const isLocalHero = (id) => /^[a-z0-9-]+$/.test(id) && !id.includes("/");
 
 function Slide({ s, active }) {
+  /* admin-uploaded image URL wins; fallback slides use orientation crops */
+  const img = s.image || `/hero/${s.id}-wide.jpg`;
+  const tall = isLocalHero(s.id) && !s.image ? `/hero/${s.id}-tall.jpg` : img;
   return (
     <div
       className={cx("hero-stage relative w-full shrink-0 overflow-hidden bg-neutral-200", active ? "" : "pointer-events-none")}
       role="group"
       aria-roledescription="slide"
-      aria-label={`${s.chip}: ${s.title.replace("\n", " ")}`}
+      aria-label={`${s.chip}: ${String(s.title).replace("\n", " ")}`}
       aria-hidden={!active}
     >
       {/* art-directed photo by orientation: tall crop in portrait, wide in landscape */}
       <picture>
-        <source media="(orientation: portrait)" srcSet={`/hero/${s.id}-tall.jpg`} width="768" height="1536" />
+        <source media="(orientation: portrait)" srcSet={tall} width="768" height="1536" />
         <img
-          src={`/hero/${s.id}-wide.jpg`}
+          src={img}
           width="1536"
           height="768"
-          alt={s.alt}
+          alt={s.alt || s.title}
           loading={s.id === FIRST ? "eager" : "lazy"}
           fetchPriority={s.id === FIRST ? "high" : undefined}
           decoding="async"
@@ -156,13 +106,15 @@ function Slide({ s, active }) {
 }
 
 export default function Hero() {
+  const { heroSlides } = useSite();
+  const slides = heroSlides?.length ? heroSlides : [];
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [chrome, setChrome] = useState(104); /* SSR guess: ticker (~40) + nav (64) */
   const touchX = useRef(null);
   const reduced = useRef(false);
 
-  const go = useCallback((n) => setIdx((i) => (n + SLIDES.length) % SLIDES.length), []);
+  const go = useCallback((n) => setIdx((i) => (slides.length ? (n + slides.length) % slides.length : 0)), [slides.length]);
   const next = useCallback(() => go(idx + 1), [idx, go]);
   const prev = useCallback(() => go(idx - 1), [idx, go]);
 
@@ -185,10 +137,10 @@ export default function Hero() {
   }, []);
 
   useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => setIdx((i) => (i + 1) % SLIDES.length), 6000);
+    if (paused || slides.length < 2) return;
+    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 6000);
     return () => clearInterval(t);
-  }, [paused]);
+  }, [paused, slides.length]);
 
   return (
     <section
@@ -216,7 +168,7 @@ export default function Hero() {
           className="flex transition-transform duration-700 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${idx * 100}%)` }}
         >
-          {SLIDES.map((s, i) => (
+          {slides.map((s, i) => (
             <Slide key={s.id} s={s} active={i === idx} />
           ))}
         </div>
@@ -231,7 +183,7 @@ export default function Hero() {
             <Chevron dir="left" />
           </button>
           <div className="flex items-center gap-1.5 px-0.5" role="tablist" aria-label="Slides">
-            {SLIDES.map((s, i) => (
+            {slides.map((s, i) => (
               <button
                 key={s.id}
                 onClick={() => go(i)}

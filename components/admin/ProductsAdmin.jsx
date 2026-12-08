@@ -7,6 +7,9 @@ import {
   slugify, buildPayload,
 } from "./product-constants";
 
+/* static brand fallback when no admin brand list is loaded yet (audit G-3) */
+const FB_BRANDS = BRANDS;
+
 function fromRow(p) {
   return {
     id: p.id,
@@ -139,11 +142,13 @@ function VariantCard({ variant, index, sizes, onChange, onRemove, canRemove }) {
   );
 }
 
-function Editor({ product, categorySizes, onClose, onSaved }) {
+function Editor({ product, categorySizes, brandList, onClose, onSaved }) {
   const [p, setP] = useState(product);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isEdit = !!p.id;
+  /* admin-controlled brand list (audit G-3) — falls back to the constant list */
+  const BRANDS = brandList?.length ? brandList : FB_BRANDS;
 
   const set = (patch) => setP((prev) => ({ ...prev, ...patch }));
   const sizes = categorySizes[p.category] || [];
@@ -242,6 +247,11 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
                 <span className="text-xs font-bold text-neutral-500">Rating</span>
                 <input type="number" step="0.1" min="1" max="5" value={p.rating} onChange={(e) => set({ rating: e.target.value })} className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700" />
               </label>
+              <label className="block">
+                <span className="text-xs font-bold text-neutral-500">Display order</span>
+                <input type="number" step="1" value={p.sortOrder ?? 0} onChange={(e) => set({ sortOrder: e.target.value })} className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700" />
+                <span className="mt-1 block text-[10px] text-neutral-400">Higher shows first on the storefront</span>
+              </label>
               <label className="flex items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2.5">
                 <input type="checkbox" checked={p.active} onChange={(e) => set({ active: e.target.checked })} className="h-4 w-4 accent-red-700" />
                 <span className="text-sm font-semibold text-neutral-700">Active (visible on storefront)</span>
@@ -317,6 +327,7 @@ function Editor({ product, categorySizes, onClose, onSaved }) {
 export default function ProductsAdmin({ goTo }) {
   const [products, setProducts] = useState(null);
   const [categorySizes, setCategorySizes] = useState({});
+  const [brandList, setBrandList] = useState([]); /* admin-controlled brands (audit G-3) */
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [status, setStatus] = useState("all");
@@ -326,6 +337,14 @@ export default function ProductsAdmin({ goTo }) {
 
   const load = () => api("/api/products?all=1").then((d) => { setProducts(d.products); setCategorySizes(d.categorySizes || {}); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api("/api/settings")
+      .then(({ settings }) => {
+        const names = (settings?.brands || []).map((b) => b.name).filter(Boolean);
+        if (names.length) setBrandList(names);
+      })
+      .catch(() => { /* keep constant fallback */ });
+  }, []);
 
   async function remove(p) {
     const ok = await confirmDialog(`Delete "${p.name}" from the store permanently? Its uploaded images are removed too.`, { danger: true, action: "Delete", title: "Delete product" });
@@ -459,6 +478,7 @@ export default function ProductsAdmin({ goTo }) {
         <Editor
           product={editing.product}
           categorySizes={categorySizes}
+          brandList={brandList}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
         />

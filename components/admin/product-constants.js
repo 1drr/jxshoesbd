@@ -31,7 +31,7 @@ export const slugify = (s) =>
 export function emptyProduct() {
   return {
     slug: "", name: "", brand: BRANDS[0], category: "men", subcategory: CATEGORIES.men[0],
-    price: "", oldPrice: "", badge: "", active: true, rating: 4.5, ratingCount: 0,
+    price: "", oldPrice: "", badge: "", active: true, rating: 4.5, ratingCount: 0, sortOrder: 0,
     description: "", features: [], sizes: [],
     variants: [{ colorName: "Black", colorHex: "#171717", images: [], sizes: [] }],
   };
@@ -44,6 +44,7 @@ export function buildPayload(p) {
     slug: slugify(p.slug || p.name),
     price: Number(p.price),
     oldPrice: p.oldPrice ? Number(p.oldPrice) : undefined,
+    sortOrder: Math.round(Number(p.sortOrder) || 0),
     features: (p.features || []).filter(Boolean),
     variants: p.variants.map((v) => ({ ...v, sizes: v.sizes && v.sizes.length ? v.sizes : p.sizes })),
     sizes: p.sizes?.length ? p.sizes : [...new Set(p.variants.flatMap((v) => v.sizes || []))],

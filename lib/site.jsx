@@ -1,0 +1,74 @@
+"use client";
+
+/*
+ * SiteProvider — admin-controlled storefront content (audit G-3/G-4/G-5):
+ * hero slides, promo ticker messages, brand list and footer contact info.
+ * Loads once from the public /api/config endpoint and falls back to the
+ * bundled defaults when the API is unavailable (local demo without backend)
+ * or a key was never saved. Same pattern as CatalogProvider.
+ */
+import { createContext, useContext, useEffect, useState } from "react";
+import { BRANDS as STATIC_BRANDS } from "@/data/products";
+
+/* mirrors components/Hero.jsx SLIDES — kept in sync as the static fallback */
+export const DEFAULT_HERO_SLIDES = [
+  { id: "sneakers", image: "/hero/sneakers-wide.jpg", alt: "White and red chunky retro sneakers floating over a warm terracotta studio backdrop", accent: "#ec1e24", chip: "New Season Drop", title: "EVERY STEP,\nA STATEMENT", sub: "Fresh street-ready sneakers for men & women — up to 40% off select styles.", ctas: [{ label: "Shop Sneakers", href: "/shop", primary: true }, { label: "Today's Deals", href: "/shop?sale=1" }] },
+  { id: "heels", image: "/hero/heels-wide.jpg", alt: "Red suede stiletto party heels on a rich rosewood studio backdrop", accent: "#f472b6", chip: "Trending Now", title: "MADE TO\nTURN HEADS", sub: "Party heels and everyday flats, styled for every occasion.", ctas: [{ label: "Shop Women", href: "/shop/women", primary: true }] },
+  { id: "formal", image: "/hero/formal-wide.jpg", alt: "Polished dark brown leather oxford shoes on a deep teal studio backdrop", accent: "#38bdf8", chip: "Office Icons", title: "OWN THE\nBOARDROOM", sub: "Polished leather formals built for long days and big meetings.", ctas: [{ label: "Shop Men", href: "/shop/men", primary: true }] },
+  { id: "kids", image: "/hero/kids-wide.jpg", alt: "Small blue and yellow kids' sneakers on a fresh green studio backdrop", accent: "#fbbf24", chip: "Back to School", title: "BUILT FOR\nPLAYTIME", sub: "School and play shoes kids actually love to wear.", ctas: [{ label: "Shop Kids", href: "/shop/boys", primary: true }] },
+  { id: "sandals", image: "/hero/sandals-wide.jpg", alt: "Beige women's strappy flat sandals on a dusty rose studio backdrop", accent: "#a855f7", chip: "Summer '26", title: "FEEL THE\nBREEZE", sub: "Easy, airy sandals for slow mornings and long evenings.", ctas: [{ label: "Shop Sandals", href: "/shop/women", primary: true }] },
+  { id: "running", image: "/hero/running-wide.jpg", alt: "Grey and orange lightweight running shoes on a warm slate studio backdrop", accent: "#f97316", chip: "Performance", title: "RUN FURTHER,\nFASTER", sub: "Lightweight sports shoes with grip that keeps up with you.", ctas: [{ label: "Shop Sports", href: "/shop/men", primary: true }] },
+];
+
+export const DEFAULT_PROMOS = [
+  "FREE DELIVERY INSIDE DHAKA ON ORDERS OVER TK 2,000",
+  "BUY GIFT VOUCHERS ONLINE — REDEEM AT ANY J.X STORE",
+  "EID COLLECTION 2026 IS LIVE — UP TO 40% OFF",
+];
+
+export const DEFAULT_FOOTER = {
+  hotline: "09612-345678",
+  hours: "9am–8pm",
+  email: "care@jxshoes.com",
+  address: "J.XSHOES Retail Ltd. (Demo)\nHouse 12, Road 5, Dhanmondi, Dhaka 1205",
+};
+
+const fallback = {
+  brands: STATIC_BRANDS,
+  heroSlides: DEFAULT_HERO_SLIDES,
+  promos: DEFAULT_PROMOS,
+  footer: DEFAULT_FOOTER,
+  live: false,
+  loaded: false,
+};
+
+const SiteContext = createContext(fallback);
+
+export function SiteProvider({ children }) {
+  const [state, setState] = useState(fallback);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/config", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d?.ok) return;
+        setState({
+          brands: Array.isArray(d.brands) && d.brands.length ? d.brands : STATIC_BRANDS,
+          heroSlides: Array.isArray(d.heroSlides) && d.heroSlides.length ? d.heroSlides : DEFAULT_HERO_SLIDES,
+          promos: Array.isArray(d.promos) && d.promos.length ? d.promos : DEFAULT_PROMOS,
+          footer: d.footer && d.footer.hotline ? d.footer : DEFAULT_FOOTER,
+          live: true,
+          loaded: true,
+        });
+      })
+      .catch(() => { /* keep static fallback */ });
+    return () => { alive = false; };
+  }, []);
+
+  return <SiteContext.Provider value={state}>{children}</SiteContext.Provider>;
+}
+
+export function useSite() {
+  return useContext(SiteContext);
+}

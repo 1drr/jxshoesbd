@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BRANDS, PRODUCTS } from "@/data/products";
 import { cx } from "@/lib/format";
+import { useCatalog } from "@/lib/catalog";
+import { useSite } from "@/lib/site";
 import { IconArrowRight } from "./Icons";
 
 export default function BrandShop() {
-  const [slug, setSlug] = useState(BRANDS[0].slug);
-  const brand = BRANDS.find((b) => b.slug === slug);
+  /* brand list is admin-controlled (audit G-3); product counts come from the live catalog */
+  const { brands: BRANDS } = useSite();
+  const { products: PRODUCTS } = useCatalog();
+  const [slug, setSlug] = useState(BRANDS[0]?.slug);
+  const brand = BRANDS.find((b) => b.slug === slug) || BRANDS[0];
   const count = PRODUCTS.filter((p) => p.brand === brand.name).length;
   const sample = PRODUCTS.find((p) => p.brand === brand.name);
 

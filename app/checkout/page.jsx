@@ -22,6 +22,15 @@ export default function CheckoutPage() {
   const [done, setDone] = useState(null);
   const [form, setForm] = useState({ name: "", phone: "", address: "", city: "Dhaka", email: "" });
   const [errors, setErrors] = useState({});
+  /* shipping rules come from the admin Settings (audit G-2) — same source the
+     server charges at submit; 80/2000 are only the pre-fetch fallback */
+  const [shipCfg, setShipCfg] = useState(null);
+  useEffect(() => {
+    fetch("/api/config").then((r) => r.json()).then((d) => { if (d?.ok && d.shipping) setShipCfg(d.shipping); }).catch(() => {});
+  }, []);
+  const shipping = !shipCfg
+    ? (subtotal >= 2000 || cart.length === 0 ? 0 : 80)
+    : (cart.length === 0 || subtotal >= shipCfg.freeOver ? 0 : (form.city.toLowerCase().includes("dhaka") ? shipCfg.dhaka : shipCfg.outside));
 
   /* signed-in customer: prefill delivery info from the saved profile (once) */
   const prefilled = useRef(false);
@@ -38,8 +47,10 @@ export default function CheckoutPage() {
     }));
   }, [ready, user]);
 
-  const shipping = subtotal >= 2000 || cart.length === 0 ? 0 : 80;
+  /* shipping is computed from the admin-configured rules (see shipCfg above) */
   const total = subtotal + shipping;
+  /* free-shipping progress hint uses the live admin-configured threshold */
+  const freeOver = shipCfg?.freeOver ?? 2000;
 
   if (!ready) return null;
 
@@ -269,6 +280,11 @@ export default function CheckoutPage() {
               <dt className="text-neutral-500">Delivery</dt>
               <dd className="font-semibold text-emerald-600">{shipping === 0 ? "FREE" : tk(shipping)}</dd>
             </div>
+            <p className="text-[11px] text-neutral-400">
+              {shipping === 0
+                ? `Free delivery on orders over ${tk(freeOver)}`
+                : `Free delivery on orders over ${tk(freeOver)} · ${form.city.toLowerCase().includes("dhaka") ? "inside" : "outside"} Dhaka rate`}
+            </p>
             <div className="flex justify-between border-t border-neutral-200 pt-2.5 text-base">
               <dt className="font-bold">Total</dt>
               <dd className="font-extrabold">{tk(total)}</dd>

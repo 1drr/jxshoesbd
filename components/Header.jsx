@@ -7,8 +7,9 @@ import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { cx, tk } from "@/lib/format";
 import { IconCart, IconHeart, IconUser, IconSearch, IconChevron, IconLocation, IconPhone, IconClock, IconTrending, IconX } from "./Icons";
-import { BRANDS, CATEGORY_META } from "@/data/products";
+import { BRANDS as STATIC_BRANDS, CATEGORY_META } from "@/data/products";
 import { useCatalog } from "@/lib/catalog";
+import { useSite, DEFAULT_PROMOS } from "@/lib/site";
 
 /* ── mega menu data (mirrors real catalog) ── */
 const NAV_ITEMS = [
@@ -43,11 +44,9 @@ const imgFor = (products, category, subcategory) => {
   return p ? p.images[0] : null;
 };
 
-const PROMOS = [
-  "FREE DELIVERY INSIDE DHAKA ON ORDERS OVER TK 2,000",
-  "BUY GIFT VOUCHERS ONLINE — REDEEM AT ANY J.X STORE",
-  "EID COLLECTION 2026 IS LIVE — UP TO 40% OFF",
-];
+/* Promo ticker messages are admin-controlled (audit G-5): SiteProvider serves
+   the strings saved in D1 settings; DEFAULT_PROMOS is the static fallback. */
+const PROMOS = DEFAULT_PROMOS;
 
 /* ── bata-style search overlay ── */
 const RECENT_KEY = "jxshoes_recent_v1";
@@ -278,6 +277,7 @@ function FeatureCard({ img, label, href }) {
 
 function MegaPanel({ item, pathname }) {
   const { products, categorySizes } = useCatalog();
+  const { brands: BRANDS } = useSite();
   const sizesFor = (cat) => categorySizes?.[cat]?.sizes || CATEGORY_META[cat]?.sizes || [];
   const qs = (k, v) => `?${k}=${encodeURIComponent(v)}`;
 
@@ -373,6 +373,8 @@ const SUBCATS_SCHOOL = {
 export default function Header() {
   const { count, wish } = useCart();
   const { user } = useAuth();
+  const { products } = useCatalog();
+  const { promos, brands: BRANDS, footer } = useSite();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -381,6 +383,7 @@ export default function Header() {
   const [promo, setPromo] = useState(0);
   const [hint, setHint] = useState(0);
   const closeTimer = useRef(null);
+  const PROMO_LIST = promos?.length ? promos : DEFAULT_PROMOS;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 140);
@@ -389,10 +392,10 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    const t = setInterval(() => setPromo((v) => (v + 1) % PROMOS.length), 4500);
+    const t = setInterval(() => setPromo((v) => (v + 1) % PROMO_LIST.length), 4500);
     const t2 = setInterval(() => setHint((v) => (v + 1) % SEARCH_HINTS.length), 3500);
     return () => { clearInterval(t); clearInterval(t2); };
-  }, []);
+  }, [PROMO_LIST.length]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -476,12 +479,12 @@ export default function Header() {
               </Link>
             </div>
             <div className="flex items-center gap-4">
-              <button onClick={() => setPromo((v) => (v - 1 + PROMOS.length) % PROMOS.length)} aria-label="Previous offer" className="px-1 text-white/60 transition hover:text-white">‹</button>
-              <p key={promo} className="animate-fade-in py-2.5 text-center">{PROMOS[promo]}</p>
-              <button onClick={() => setPromo((v) => (v + 1) % PROMOS.length)} aria-label="Next offer" className="px-1 text-white/60 transition hover:text-white">›</button>
+              <button onClick={() => setPromo((v) => (v - 1 + PROMO_LIST.length) % PROMO_LIST.length)} aria-label="Previous offer" className="px-1 text-white/60 transition hover:text-white">‹</button>
+              <p key={promo} className="animate-fade-in py-2.5 text-center">{PROMO_LIST[promo]}</p>
+              <button onClick={() => setPromo((v) => (v + 1) % PROMO_LIST.length)} aria-label="Next offer" className="px-1 text-white/60 transition hover:text-white">›</button>
             </div>
-            <a href="tel:09612345678" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
-              <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>09612-345678
+            <a href={`tel:${(footer?.hotline || "09612345678").replace(/[^0-9+]/g, "")}`} className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
+              <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>{footer?.hotline || "09612-345678"}
             </a>
           </div>
       </div>

@@ -8,6 +8,7 @@ import ProductNewAdmin from "./ProductNewAdmin";
 import OrdersAdmin from "./OrdersAdmin";
 import CustomersAdmin from "./CustomersAdmin";
 import SettingsAdmin from "./SettingsAdmin";
+import StorefrontAdmin from "./StorefrontAdmin";
 import ToastHost from "./ToastHost";
 
 const NAV = [
@@ -16,6 +17,7 @@ const NAV = [
   { key: "new-product", label: "Add Product", icon: "M13 5v6h6v2h-6v6h-2v-6H5v-2h6V5h2Z" },
   { key: "orders", label: "Orders", icon: "M6 6h15l-2 9H8L6 3H3m5 18a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm9 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z" },
   { key: "customers", label: "Customers", icon: "M17 20h4v-1a3 3 0 0 0-3-3m-9 4H5v-1a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v1H8Zm2-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" },
+  { key: "storefront", label: "Storefront", icon: "M3 5h18v4H3V5Zm2 6h14v8H5v-8Zm4 2h6" },
   { key: "settings", label: "Settings", icon: "M10.3 4.3a1.7 1.7 0 0 1 3.4 0l.1 1a1.7 1.7 0 0 0 2.4 1.4l.9-.4a1.7 1.7 0 0 1 2.4 2.4l-.4.9a1.7 1.7 0 0 0 1.4 2.4l1 .1a1.7 1.7 0 0 1 0 3.4l-1 .1a1.7 1.7 0 0 0-1.4 2.4l.4.9a1.7 1.7 0 0 1-2.4 2.4l-.9-.4a1.7 1.7 0 0 0-2.4 1.4l-.1 1a1.7 1.7 0 0 1-3.4 0l-.1-1a1.7 1.7 0 0 0-2.4-1.4l-.9.4a1.7 1.7 0 0 1-2.4-2.4l.4-.9a1.7 1.7 0 0 0-1.4-2.4l-1-.1a1.7 1.7 0 0 1 0-3.4l1-.1a1.7 1.7 0 0 0 1.4-2.4l-.4-.9a1.7 1.7 0 0 1 2.4-2.4l.9.4a1.7 1.7 0 0 0 2.4-1.4l.1-1ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" },
 ];
 
@@ -139,7 +141,7 @@ export default function AdminApp({ initialSection }) {
   return (
     <div className="flex min-h-screen bg-neutral-100">
       {/* sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-neutral-950 transition-transform lg:static lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-56 flex-col bg-neutral-950 transition-transform md:static md:translate-x-0 lg:w-60 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-700 text-sm font-extrabold text-white">JX</span>
           <div>
@@ -175,12 +177,12 @@ export default function AdminApp({ initialSection }) {
         </div>
       </aside>
 
-      {menuOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setMenuOpen(false)} />}
 
       {/* content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3.5 sm:px-6">
-          <button className="rounded-lg p-2 text-neutral-700 hover:bg-neutral-100 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open admin menu">
+          <button className="rounded-lg p-2 text-neutral-700 hover:bg-neutral-100 md:hidden" onClick={() => setMenuOpen(true)} aria-label="Open admin menu">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           <h2 className="text-lg font-extrabold tracking-tight text-neutral-950">{section === "new-product" ? "Add New Product" : current?.label}</h2>
@@ -202,6 +204,7 @@ export default function AdminApp({ initialSection }) {
           {section === "new-product" && <ProductNewAdmin goTo={changeSection} />}
           {section === "orders" && <OrdersAdmin />}
           {section === "customers" && <CustomersAdmin />}
+          {section === "storefront" && <StorefrontAdmin />}
           {section === "settings" && <SettingsAdmin />}
         </main>
       </div>

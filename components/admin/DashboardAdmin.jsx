@@ -101,7 +101,7 @@ export default function DashboardAdmin({ goTo }) {
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
         <div className="flex items-center justify-between px-5 py-4">
           <p className="text-sm font-extrabold text-neutral-950">Recent orders</p>
-          <button onClick={() => goTo("orders")} className="text-xs font-bold text-red-700 hover:underline">View all</button>
+          <button onClick={() => goTo("orders")} className="-my-2 rounded px-1 py-2 text-xs font-bold text-red-700 hover:underline">View all</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">

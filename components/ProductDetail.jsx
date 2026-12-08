@@ -19,6 +19,16 @@ export default function ProductDetail({ product }) {
   const pct = discountPct(product);
   const wished = inWish(product.slug);
 
+  /* per-variant sizes (audit G-9): when the selected color carries its own
+     size set, show exactly those; otherwise fall back to product-level sizes.
+     Switching color re-validates the chosen size. */
+  const variant = (product.variants || []).find((v) => v.colorName === color);
+  const sizes = variant?.sizes?.length ? variant.sizes : product.sizes;
+  const sizeAvailable = sizes.includes(size);
+  if (size !== null && !sizeAvailable) {
+    setSize(null);
+  }
+
   const item = {
     slug: product.slug,
     name: product.name,
@@ -122,7 +132,15 @@ export default function ProductDetail({ product }) {
               {product.colors.map((c) => (
                 <button
                   key={c.name}
-                  onClick={() => setColor(c.name)}
+                  onClick={() => {
+                    setColor(c.name);
+                    /* jump the gallery to this color's photos when it has its own */
+                    const v = (product.variants || []).find((x) => x.colorName === c.name);
+                    if (v?.images?.length) {
+                      const at = product.images.findIndex((src) => v.images.includes(src));
+                      if (at >= 0) setImgIdx(at);
+                    }
+                  }}
                   title={c.name}
                   className={cx(
                     "h-10 w-10 rounded-full border-2 transition",
@@ -141,7 +159,7 @@ export default function ProductDetail({ product }) {
               <Link href="#" className="text-xs font-semibold text-red-700 hover:underline">Size Guide</Link>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              {product.sizes.map((s) => (
+              {sizes.map((s) => (
                 <button
                   key={s}
                   onClick={() => { setSize(s); setErr(""); }}

@@ -129,7 +129,7 @@ function VariantEditor({ variant, index, total, sizes, onChange, onRemove, onMov
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Sizes available in this color</p>
           <button type="button" onClick={() => onChange({ ...variant, sizes: [...sizes] })}
-            className="text-[11px] font-bold text-red-700 transition hover:underline">
+            className="-my-1.5 rounded px-1 py-1.5 text-[11px] font-bold text-red-700 transition hover:underline">
             Copy all defaults
           </button>
         </div>
@@ -296,6 +296,7 @@ function Checklist({ p }) {
 export default function ProductNewAdmin({ goTo }) {
   const [p, setP] = useState(emptyProduct);
   const [categorySizes, setCategorySizes] = useState({});
+  const [brands, setBrands] = useState([]); /* admin-controlled brand list (audit G-3) */
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(null);
@@ -321,11 +322,17 @@ export default function ProductNewAdmin({ goTo }) {
     return { ...prev, variants: arr };
   });
 
-  /* load size charts */
+  /* load size charts + admin brand list */
   useEffect(() => {
     api("/api/products?all=1")
       .then((d) => setCategorySizes(d.categorySizes || {}))
       .catch(() => { /* settings chart optional */ });
+    api("/api/settings")
+      .then(({ settings }) => {
+        const names = (settings?.brands || []).map((b) => b.name).filter(Boolean);
+        if (names.length) setBrands(names);
+      })
+      .catch(() => { /* fall back to constant list */ });
   }, []);
 
   /* draft restore prompt */
@@ -447,7 +454,7 @@ export default function ProductNewAdmin({ goTo }) {
                 <span className="text-xs font-bold text-neutral-500">Brand *</span>
                 <select value={p.brand} onChange={(e) => set({ brand: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-700">
-                  {BRANDS.map((b) => <option key={b}>{b}</option>)}
+                  {(brands.length ? brands : BRANDS).map((b) => <option key={b}>{b}</option>)}
                 </select>
               </label>
               <label className="block">
@@ -504,6 +511,12 @@ export default function ProductNewAdmin({ goTo }) {
                 <input type="number" step="0.1" min="1" max="5" value={p.rating} onChange={(e) => set({ rating: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700" />
               </label>
+              <label className="block">
+                <span className="text-xs font-bold text-neutral-500">Display order</span>
+                <input type="number" step="1" value={p.sortOrder ?? 0} onChange={(e) => set({ sortOrder: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700" />
+                <span className="mt-1 block text-[10px] text-neutral-400">Higher shows first on the storefront (0 = default)</span>
+              </label>
               <label className="flex items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2.5">
                 <input type="checkbox" checked={p.active} onChange={(e) => set({ active: e.target.checked })} className="h-4 w-4 accent-red-700" />
                 <span className="text-sm font-semibold text-neutral-700">Visible on storefront</span>
@@ -515,7 +528,7 @@ export default function ProductNewAdmin({ goTo }) {
             <label className="block">
               <span className="flex items-center justify-between text-xs font-bold text-neutral-500">
                 Description
-                <button type="button" onClick={applyTemplate} className="text-[11px] font-bold text-red-700 transition hover:underline">Insert starter template</button>
+                <button type="button" onClick={applyTemplate} className="-my-1.5 rounded px-1 py-1.5 text-[11px] font-bold text-red-700 transition hover:underline">Insert starter template</button>
               </span>
               <textarea rows="4" value={p.description} onChange={(e) => { set({ description: e.target.value }); setDescTouched(true); }}
                 className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20"

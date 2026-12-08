@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSite, DEFAULT_FOOTER } from "@/lib/site";
 import { Logo } from "./Header";
 
 const COLS = [
@@ -51,6 +52,8 @@ function SocialCircle({ children, label }) {
 
 export default function Footer() {
   const pathname = usePathname();
+  const { footer: siteFooter } = useSite();
+  const info = siteFooter?.hotline ? siteFooter : DEFAULT_FOOTER;
   // admin area renders without the storefront chrome
   if (pathname?.startsWith("/admin")) return null;
   return (
@@ -103,10 +106,10 @@ export default function Footer() {
             <Logo light src="/logo-white.png" />
           </div>
           <div className="mt-4 space-y-2.5 text-sm text-neutral-400">
-            <p>J.XSHOES Retail Ltd. (Demo)<br />House 12, Road 5, Dhanmondi, Dhaka 1205</p>
+            <p className="whitespace-pre-line">{info.address}</p>
             <p>
-              Call us at: <a href="tel:09612345678" className="font-semibold text-neutral-200 hover:text-white">09612-345678</a> (9am–8pm)<br />
-              Email: <a href="mailto:care@jxshoes.com" className="font-semibold text-neutral-200 hover:text-white">care@jxshoes.com</a>
+              Call us at: <a href={`tel:${info.hotline.replace(/[^0-9+]/g, "")}`} className="font-semibold text-neutral-200 hover:text-white">{info.hotline}</a> ({info.hours})<br />
+              {info.email && <>Email: <a href={`mailto:${info.email}`} className="font-semibold text-neutral-200 hover:text-white">{info.email}</a></>}
             </p>
             <p><Link href="/admin" className="text-xs font-semibold text-neutral-500 underline underline-offset-2 transition hover:text-neutral-300">Store Admin Panel</Link></p>
           </div>
