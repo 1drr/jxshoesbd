@@ -119,7 +119,8 @@ check("unknown route → 404", nf.status === 404, `${nf.status}`);
 
 const cat = await req("/api/products");
 check("/api/products live:true", cat.data?.live === true);
-check("catalog has 32+ active products", (cat.data?.products?.length || 0) >= 32, `${cat.data?.products?.length}`);
+/* client edits the catalog daily — floor is a health bound, not a fixed count */
+check("catalog has a healthy number of active products", (cat.data?.products?.length || 0) >= 20, `${cat.data?.products?.length}`);
 const nonR2 = (cat.data?.products || []).filter((p) => (p.images || []).some((u) => !u.startsWith("/api/img/"))).length;
 check("all product images served from own R2 (/api/img)", nonR2 === 0, `${nonR2} off-R2`);
 
@@ -136,7 +137,8 @@ check("/api/pages/bogus → 404", pageBogus.status === 404, `${pageBogus.status}
 
 const sm = await fetch(`${BASE}/sitemap.xml`);
 const smText = await sm.text();
-check("/sitemap.xml 200 + product slugs", sm.status === 200 && smText.includes("regalstep-oxford-formal-shoe"), `${sm.status}`);
+const firstLiveSlug = cat.data?.products?.[0]?.slug;
+check("/sitemap.xml 200 + first live product listed", sm.status === 200 && !!firstLiveSlug && smText.includes(firstLiveSlug), `${sm.status} (${firstLiveSlug})`);
 
 const unauth = await req("/api/settings", { method: "PUT", body: {}, admin: false });
 check("admin settings write w/o session → 401", unauth.status === 401, `${unauth.status}`);

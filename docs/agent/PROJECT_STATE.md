@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-09 (a) — size charts set to the client's EU ranges (men 36–44, women 35–44, boys 15–40, girls 15–36) + From→To range setter in admin Settings; storefront chart-shape bug fixed; PUSHED to GitHub + DEPLOYED; production D1 categorySizes updated remotely; prod-verify green
+**Last updated:** 2026-12-09 (a) — size charts set to the client's EU ranges (men 36–44, women 35–44, boys 15–40, girls 15–36) + From→To range setter in admin Settings; storefront chart-shape bug fixed; PUSHED (`60592f9..4d97895`) + DEPLOYED (`61b20dd2`); production D1 categorySizes updated remotely; prod-verify 12/12
 
 ## Done
 

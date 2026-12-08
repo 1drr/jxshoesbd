@@ -17,9 +17,9 @@
 - **E2E 102/102 PASS ×2 runs in a row, 0 console errors** (first runs surfaced only the prod-data drift + two genuine test bugs, fixed above).
 - Visual check: Settings renders the 4 charts with From/To + Set range per category; `/shop/men` filter shows exactly 36–44 under "Size (EU)"; no "UK" strings left in UI.
 
-**Deploy (client's standing gate: push+deploy after all-green local tests):** pushed `main` → deployed → production D1 `categorySizes` updated to the client's ranges via `wrangler d1 execute --remote` → `prod-verify` on https://jxshoesbd.com green (see PROJECT_STATE for the commit/deploy ids).
+**Deploy (client's standing gate: push+deploy after all-green local tests):** pushed `main` (`60592f9..4d97895`) → deployed **`61b20dd2`** to project `jxshoesbd-com` → production D1 `categorySizes` updated to the client's ranges via `wrangler d1 execute --remote` → `prod-verify.mjs` **12/12 PASS** on https://jxshoesbd.com → live browser check: `/shop/men` filter shows 36–44 under "Size (EU)", product page shows "Select Size (EU)".
 
-**Files:** changed — `components/admin/SettingsAdmin.jsx`, `components/ShopClient.jsx`, `components/Header.jsx`, `components/ProductDetail.jsx`, `components/admin/ProductNewAdmin.jsx`, `lib/catalog.jsx`, `scripts/e2e-jx.mjs`, `scripts/seed-prep.mjs`, `docs/agent/{WORKLOG,PROJECT_STATE}.md`. No schema/migration changes; no admin-API changes (existing `PUT /api/settings` validation already accepts the ranges).
+**Files:** changed — `components/admin/SettingsAdmin.jsx`, `components/ShopClient.jsx`, `components/Header.jsx`, `components/ProductDetail.jsx`, `components/admin/ProductNewAdmin.jsx`, `lib/catalog.jsx`, `scripts/e2e-jx.mjs`, `scripts/seed-prep.mjs`, `scripts/prod-verify.mjs` (post-deploy: dropped the two stale hardcoded expectations — ≥32 products and the client-removed Oxford slug — now health-floor + first-live-product), `docs/agent/{WORKLOG,PROJECT_STATE}.md`. No schema/migration changes; no admin-API changes (existing `PUT /api/settings` validation already accepts the ranges).
 
 ## 2026-12-08 (i) — Brand pass: site title "JX Shoes", favicon set, OG image, per-page SEO, footer admin link removed
 
