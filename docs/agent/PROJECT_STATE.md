@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-08 (after hero v2: cinematic art direction + campaign motion)
+**Last updated:** 2026-12-08 (after hero v3: head-cut fix, women's + kids slides — 11 slides)
 
 ## Done
 
@@ -9,8 +9,9 @@
 - Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07): studio images, scrim + HTML overlay copy. Verified: build passes, zero overflow.
 - Hero now **fills the entire first screen on every device** (`100svh − measured header chrome`) and the **trust strip was removed** per client request (WORKLOG 2026-12-07).
 - **2026-12-08 (a): 3 model-led campaign slides added** (`campaign-street`/`campaign-heels`/`campaign-formal`, 9 slides total) with mobile (768×1536) / PC (1536×768) art direction; **fixed the orientation art-direction bug** (tall crop never applied to bundled slides) and the LCP eager bug; short-landscape crop bias added.
-- **2026-12-08 (b): hero v2** — the 3 model slides regenerated in **cinematic dark-studio art direction** and **premium campaign motion** added (Ken Burns slow-zoom on the active slide, staggered chip→title→sub→CTA reveal, 800ms track easing; all `prefers-reduced-motion`-safe). Verified: build ✓, 6-viewpoint probes ALL-OK, 4-round contact-sheet QA + in-browser visual QA (WORKLOG 2026-12-08 a/b).
-- Docs baseline exists and is current through 2026-12-08 (b) (`docs/design/sections/home-hero.md`, this file, WORKLOG).
+- **2026-12-08 (b): hero v2** — the 3 model slides regenerated in **cinematic dark-studio art direction** and **premium campaign motion** added (Ken Burns slow-zoom on the active slide, staggered chip→title→sub→CTA reveal, 800ms track easing; all `prefers-reduced-motion`-safe).
+- **2026-12-08 (c): hero v3** — client-reported **head cut on short phones fixed**: safe-zone composition (all 10 campaign images regenerated: figure ≤~65% of frame, margins above head/below feet), extreme-landscape stages now `object-fit: contain` on a dark stage (nothing ever cropped), Ken Burns 1.06 @ origin 50% 35%. **+2 campaign slides: women's sneakers + kids (11 total).** Verified: build ✓, 7-viewport probes ALL-OK incl. the client's exact 360×640 case, 3-round image QA + in-browser visual QA (WORKLOG 2026-12-08 a/b/c).
+- Docs baseline exists and is current through 2026-12-08 (c) (`docs/design/sections/home-hero.md`, this file, WORKLOG).
 
 ## In progress / stopping point
 

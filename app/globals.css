@@ -78,10 +78,13 @@ body {
       sequence replays on every slide change). */
 @keyframes kenburns {
   from { transform: scale(1); }
-  to { transform: scale(1.08); }
+  to { transform: scale(1.06); }
 }
+/* v3: anchor the zoom slightly above center (50% 35%) so the push-in never
+   pushes the model's head or the shoes out of the safe-zone margins */
 .hero-stage img.animate-kenburns {
   animation: kenburns 8.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 35%;
   will-change: transform;
 }
 
@@ -117,11 +120,17 @@ body {
   /* short landscape (phones and short desktop windows): fit the whole pitch
      (chip → CTAs) between the sticky header and the fold; compress type
      instead of clipping */
-  /* the stage is much wider than the 2:1 photo here — bias the vertical crop
-     upward so the model's face survives the cover-crop (2026-12-08); the shoes
-     sit below the 84% window floor at any position, so keep the face instead */
+  /* ultra-wide-short stages (rotated phones, short desktop windows): a 2:1
+     photo cover-cropped here loses up to a third of its height, so heads or
+     shoes always end up cut (client bug report 2026-12-08: "উপরে মাথা কেটে
+     যাচ্ছে"). Fit the WHOLE photo instead (contain) on a dark stage — the
+     cinematic dark slides blend into the bars, and nothing is ever cropped. */
+  .hero-stage {
+    background: #111214;
+  }
   .hero-stage img {
-    object-position: center 40%;
+    object-fit: contain;
+    object-position: center;
   }
   .hero-stage .hero-title {
     font-size: clamp(22px, 3.2vw, 34px);

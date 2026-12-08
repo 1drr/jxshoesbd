@@ -27,6 +27,16 @@
 > **premium campaign motion** — Ken Burns slow-zoom on the active slide
 > (`animate-kenburns`), staggered copy reveal (`.hero-copy > *` with per-child
 > delays), 800ms silky track easing. All motion honors `prefers-reduced-motion`.
+>
+> **Update 2026-12-08 (c)** (client: "উপরে মাথা কেটে যাচ্ছে… আরো দুইটা ছবি… মেয়ের
+> ছবিও থাকতে হবে"): head-cut on short phones fixed via **safe-zone composition**
+> (all 10 campaign images regenerated: figure ≤~65% of frame height, ≥12% empty
+> above the head, ≥15% floor below the feet) and **`object-fit: contain` on dark
+> stages at extreme landscape** (`landscape + max-height: 560px`) so nothing is
+> ever cropped; Ken Burns 1.06 @ origin 50% 35%. **Two slides added:**
+> `campaign-women` (women's sneakers, pink rim light) and `campaign-kids` (jumping
+> kid, amber rim light) → **11 slides**. Verify script now covers the client's
+> exact 360×640 viewport and retries poisoned chromium instances.
 
 ## Purpose & user goal
 

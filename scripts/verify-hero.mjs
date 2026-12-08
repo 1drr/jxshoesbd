@@ -21,6 +21,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const VIEWPORTS = [
   { name: "320", width: 320, height: 700 },
   { name: "390", width: 390, height: 844 },
+  { name: "360x640-shortphone", width: 360, height: 640 }, /* client's bug report 2026-12-08: head cut on short portrait phones */
   { name: "844x390-landscape", width: 844, height: 390 },
   { name: "768", width: 768, height: 1024 },
   { name: "1280", width: 1280, height: 800 },
@@ -28,12 +29,27 @@ const VIEWPORTS = [
 ];
 
 const results = [];
-const browser = await chromium.launch();
+let browser = await chromium.launch();
 
 for (const vp of VIEWPORTS) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-  /* dev server keeps HMR websockets open → networkidle never fires; use load + settle */
-  await page.goto("http://localhost:3000/", { waitUntil: "load", timeout: 60000 });
+  /* goto retry: after long slide-stepping sequences the chromium instance can
+     stop serving new navigations (observed 2026-12-08 with 7 viewports × 11
+     slides); relaunching the browser on failure keeps the run deterministic */
+  let page;
+  for (let attempt = 1; ; attempt++) {
+    page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+    try {
+      /* dev server keeps HMR websockets open → networkidle never fires; use load + settle */
+      await page.goto("http://localhost:3000/", { waitUntil: "load", timeout: 30000 });
+      break;
+    } catch (e) {
+      console.log(`${vp.name}: goto attempt ${attempt} failed (${String(e.message).split("\n")[0]})`);
+      await page.close().catch(() => {});
+      if (attempt >= 3) throw e;
+      await browser.close().catch(() => {});
+      browser = await chromium.launch();
+    }
+  }
   await page.waitForTimeout(2500); /* fonts + entrance animation + lazy hero fetch */
 
   const probe = await page.evaluate(() => {

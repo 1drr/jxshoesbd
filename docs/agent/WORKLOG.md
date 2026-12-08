@@ -1,5 +1,26 @@
 # Worklog
 
+## 2026-12-08 (c) — Hero v3: head-cut fix (safe zones + contain) + women's & kids campaign slides
+
+**Task (client, Bangla + screenshot):** "উপরে মাথা কেটে যাচ্ছে। এইটা ঠিক করবে আর, স্লাইড হবে। আরো দুইটা ছবি এড করবে। মেয়ের ছবিও থাকতে হবে কারণ মেয়েদের জুতাও বিক্রি হয়" — fix the clipped head (screenshot: street slide on a ~360×640 phone), add 2 more slides, at least one woman (women's shoes sell).
+
+**Root cause:** on short portrait phones the tall (768×1536) photo gets cover-cropped up to ~23% of its height with a 50/50 bias, and the v2 figures sat too high/large in frame → head (or feet) cut. Short-landscape stages crop up to ~32% — same class of failure.
+
+**Fix (three layers)**
+1. **Safe-zone composition (all 10 campaign images regenerated):** every figure spans ≤~65% of frame height, slightly above center, ≥12% empty backdrop above the head, ≥15% empty floor below the feet. 3 QA rounds: rejects — formal-tall "ZINGLAND" text/box leak (clause hardened: "no boxes/frames/brand names in the bottom band"), women-wide back-facing+too-small, kids-wide tiny+letterbox bars+floating product shoe (a numeric layout spec — "sneakers at ~72% of frame height, bottom quarter empty" — finally converges), heels-tall bulky cape → graceful flare.
+2. **Extreme landscape → contain:** at `orientation: landscape and max-height: 560px` a 2:1 photo cover-cropped loses up to a third of its height — no bias can keep head AND shoes. Stage now fits the whole photo (`object-fit: contain` on a `#111214` stage); the dark cinematic slides blend into the bars invisibly, nothing is ever cropped.
+3. **Ken Burns tamed:** scale 1.08 → **1.06**, `transform-origin: 50% 35%` so the push-in never pushes head/feet out of the margins.
+
+**2 new slides (after campaign-formal → 11 total):** `campaign-women` (pink rim light, "MOVE IN / STYLE", chip Women's Sneakers, → /shop/women) and `campaign-kids` (amber rim light, jumping kid, "BORN TO / PLAY", chip Kids Zone, → /shop/boys) — same cinematic dark-studio series; campaign order now men-street → women-heels → men-formal → women-sneakers → kids.
+
+**Verify script upgrades (`scripts/verify-hero.mjs`):** added the client's exact viewport `360x640-shortphone` (7 total); added goto-retry that relaunches chromium — long slide-stepping sequences can poison the instance (2 runs hung at page 13 of ~29; isolated single-viewport loads in ~1.1s proved it).
+
+**Verification:** `npm run build` ✓ (55 pages). Probes ALL-OK: 7 viewports × 11 slides, overflow 0, fold-fit ±2px, stepping → `translateX(-1000%)`. Visual QA: 360×640 head FULLY visible (client's case fixed); 390 portrait women/kids slides full-figure with margins; 844×390 landscape shows head AND shoes via contain (dark bar invisible under the scrim); desktop 1280 slide 4–5 clean.
+
+**Decisions:** accepted round-4 women-wide (feet at ~87% — desktop/tablet/portrait never vertical-crops that much, and extreme landscape no longer crops at all thanks to contain); kids CTA → `/shop/boys` (existing route, matches the bundled kids slide).
+
+**Unfinished / next:** commit local on `main` — push + Cloudflare deploy still await client approval (charter §16).
+
 ## 2026-12-08 (b) — Hero v2: cinematic dark-studio art direction + premium campaign motion
 
 **Task (client, Bangla):** "আরো প্রফেশনাল আরো দারুন কিছু চাই" — the v1 model slides were good but should feel more professional and more stunning.
