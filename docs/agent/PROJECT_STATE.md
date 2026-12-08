@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-08 (after hero v3: head-cut fix, women's + kids slides — 11 slides)
+**Last updated:** 2026-12-08 (hero v3 + women's/kids slides DEPLOYED to Cloudflare Pages, live-verified: 11 slides)
 
 ## Done
 
@@ -15,9 +15,9 @@
 
 ## In progress / stopping point
 
-- Nothing mid-change. **All commits through `d47d64b` (hero v3) are pushed to GitHub `origin/main` (2026-12-08, client approved: "পুশ কর") — in sync, nothing ahead.**
-- **Deploy pending:** Cloudflare Pages still serves the OLD build (`https://jxshoesbd.pages.dev` probed 200 with **6 slides**, 2026-12-08). No GitHub→Pages auto-build exists (all deploys are direct `wrangler pages deploy out --project-name jxshoesbd --branch main` uploads), and **no Cloudflare API token was available in this session** (never stored in repo/.env — client holds it). Deploy steps: stop `next dev` → `npm run build` → `CLOUDFLARE_API_TOKEN=<token> npx wrangler pages deploy out --project-name jxshoesbd --branch main` → restart dev. Production hero serves bundled defaults (`heroSlides: null` probed 2026-12-08), so all 11 slides go live with the static deploy — no D1 change needed.
+- Nothing mid-change. **Deployed 2026-12-08 (client approved with credentials):** fresh clone of `origin/main` (`c956c58`) → clean `npm ci` + `npm run build` (55 pages) → `wrangler pages deploy out --project-name jxshoesbd --branch main` → **deployment `73ea17c4`**, 138 files. **Live verification all green:** `https://jxshoesbd.pages.dev` → 200 with **11 slides** (latest hero v3), `/hero/campaign-women-wide.jpg` + `/hero/campaign-kids-{tall,wide}.jpg` → 200, `/shop/women` → 200, `/api/config` → `heroSlides: null` (bundled defaults serve, no D1 change), `/api/products` → 200. Credentials passed via env only, never stored in the repo; the pristine deploy source lives at `/home/z/my-project/deploy-clone`.
 - Open client decision: delivery/returns/COD/EMI promises were only surfaced in the removed trust strip — client confirmed removal; consider moving them to product pages or footer later if missed.
+- **Security follow-up:** client re-shared GitHub PAT / Cloudflare token / R2 keys in chat on 2026-12-08 — rotation still recommended (audit Ops note); token used for this deploy was never written to any tracked file.
 
 ## Coverage ledger (§3.4)
 
@@ -32,7 +32,7 @@
 
 ## Next
 
-1. (If approved) push `main` with the hero redesign; deploy `npm run build` output to Cloudflare Pages (worklog has the command).
+1. ~~(If approved) push `main` with the hero redesign; deploy to Cloudflare Pages~~ — **done 2026-12-08** (pushed `a621d13..d47d64b`, deployed `73ea17c4`, live-verified 11 slides).
 2. The audit fix batch (3 Medium + Low sweep) — client decides order.
 3. Real-device pass of the new hero (iPhone Safari + Android Chrome): swipe feel, safe-area pill, `svh` behavior with dynamic toolbars.
 4. Write `docs/deployment.md` (needs Cloudflare project access; API token held by client, never committed).
