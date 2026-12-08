@@ -279,3 +279,26 @@ home · live catalog (32 products from D1) · shop · product page · size selec
 - **`prod-verify.mjs` check fixed during the run:** config keys must be tested for *existence* (values are legitimately `null` until the admin saves an override) — the old Array check produced false negatives on the fresh deploy.
 
 **Admin panel on production — one known limit, honestly stated:** `PROD_ADMIN_PW='jx-admin-2026'` (the local test password) → **401**, i.e. production `ADMIN_HASH` (Pages env var, client-held) differs from the local one; the full authenticated panel cycle (page/nav/mega/footer saves + upload via panel UI) therefore ran only locally (102/102). Auth behavior on production is verified from the outside (wrong password 401, anonymous writes 401, rate limiting untouched: 2 failed attempts total). The moment the client signs into `/admin` with their own password, the panel drives the same D1/settings pipeline proven live above.
+
+## 2026-12-08 (h) — MIGRATED to new Cloudflare account; jxshoesbd.com live; admin panel 100% verified (34/34)
+
+**Client asks:** deploy the project on a NEW Cloudflare account (token shared in chat, used inline, never stored), connect the domain `jxshoesbd.com` professionally, set the admin password to a client-provided value (stored only as a PBKDF2 hash — the password itself is in no file). Client then activated R2 (dashboard-only step, error 10042 = ToS acceptance is not API-exposable).
+
+**Provisioning (new account `f7844b5df28e2847b717df9dd9bb6bc1`)**
+- R2 bucket `jxshoes-assets` (created after client activation) · D1 `jxshoes-db` = `6636e25b-cee0-4d58-8c42-84409f465a83` + all 3 migrations applied remotely.
+- Pages project **`jxshoesbd-com`** — `jxshoesbd.pages.dev` is globally unique and held by the OLD account, so the new project lives at `jxshoesbd-com.pages.dev`; the real domain is jxshoesbd.com anyway. Env vars `SESSION_SECRET` (fresh 32-byte hex) + `ADMIN_HASH` (pbkdf2:100000:sha256, 16-byte salt — same format `_lib.js verifyPassword` expects) set for production AND preview; bindings `DB` → new D1, `IMAGES` → new bucket. **API shape note:** `deployment_configs.r2_buckets` takes `{name}` (not wrangler.toml's `{bucket_name}`).
+- **Data migration** (`scripts/migrate-d1-old-to-new.mjs`): D1 REST dump from the old account (explicit account+db ids — immune to wrangler.toml drift) → `wrangler d1 execute --file` on the new account. **32 products (ids preserved), 2 orders, settings `categorySizes`+`shipping`; row counts verified.** `user_accounts`/`admin_log` empty; `login_attempts` (2 operational rows) intentionally not migrated.
+
+**Deploy + domain**
+- Deployed **`98b027ae`** to jxshoesbd-com.pages.dev. Zone `jxshoesbd.com` (active): CNAME apex + www → `jxshoesbd-com.pages.dev` (proxied), custom domains registered → both **active**, `https://jxshoesbd.com/` and `https://www.jxshoesbd.com/` → **HTTP 200**.
+- **R2 seeding** (`scripts/seed-r2-remote.py`, boto3, env creds): 58/58 repo product images uploaded with content-type + immutable cache headers; bucket = exactly 58 objects; `/api/img` probes 200 (jpeg/png); live catalog references exactly those 58 keys — full coverage both directions.
+
+**Production verification — `PROD_BASE=https://jxshoesbd.com PROD_ADMIN_PW=<client pw>` → 34/34 PASS**, including the FULL admin cycle with the client's password:
+login (wrong pw 401, right pw 200) · pageTerms save → **browser-rendered override on /terms** → restore · nav/mega/footer save → config → restore · **upload → R2 → product create → LIVE in catalog instantly → /product/<slug> 302 → client renderer → name rendered in a real browser → searchable → delete → R2 image gone from origin (cache-buster check)** · catalog back to exactly 32.
+Three prod-verify check fixes shipped during the run (all were false negatives, the site behaved correctly): (1) test product must use a SUBCATS-valid pair — `men` has no "Sneakers" → `Casual Shoes`, sizes as numbers; (2) client-side-rendered content (page overrides, new-slug products) needs Playwright checks, raw HTML never contains them; (3) `/api/img` answers `immutable, max-age=31536000` — post-delete proof needs a cache-buster query.
+
+**Order flow on production:** `scripts/prod-order-test.mjs` → guest COD order `JX-20261208-Q4JICW` **PASS** (server-recomputed total 6698 matched, shipping rule honored) → cleanup verified (order + test customer rows deleted, remaining 0). Bucket pruned after all runs: **58 objects, 0 orphans** (`scripts/r2-prune.py`; both test uploads content-deduped to one key, removed by the cycle's delete).
+
+**Tooling added:** `setup-pages-project.mjs` (idempotent project+secrets+bindings), `migrate-d1-old-to-new.mjs`, `seed-r2-remote.py`, `prod-order-test.mjs`, `r2-prune.py`; `wrangler.toml` now points at the new account (`name = "jxshoesbd-com"`, new database id, R2 binding restored).
+
+**Old account:** untouched — still serves `jxshoesbd.pages.dev` + `jx.mishu.dev` with deployment `933af65c`; decommission there whenever the client decides. Credentials shared in chat (GitHub PAT + both Cloudflare tokens) should be rotated — nothing was written to disk.

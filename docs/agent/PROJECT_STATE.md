@@ -1,19 +1,18 @@
 # Project State
 
-**Last updated:** 2026-12-08 (g) — PUSHED to GitHub (`e316670`) + DEPLOYED to production (deployment `933af65c`); prod verified 12/12 on both domains; live site 100% Cloudflare; product→live proven in real browser
+**Last updated:** 2026-12-08 (h) — LIVE on the NEW Cloudflare account at **https://jxshoesbd.com** (deployment `98b027ae`); data migrated (32 products/2 orders); admin panel **34/34 verified on production** with the client's password; order flow proven + cleaned; R2 58/58
 
 ## Done
 
-- Everything through 2026-12-08 (c) (hero v3, 11 slides, deployed as `73ea17c4`).
-- **2026-12-08 (d): full takeover audit** (WORKLOG 2026-12-08 (d)): every file read (126/126), local full-stack preview running (`wrangler pages dev` + local D1/R2, seeded from production), E2E 88/88 PASS incl. every admin section, 9 fixes shipped, audit tooling + `docs/deployment.md` committed.
-- **2026-12-08 (e): the last code-level content is now admin-editable** (WORKLOG 2026-12-08 (e)): About/Privacy/Terms page copy (new "Pages & Menu" section), header navigation + mega-menu column lists, footer link columns (Storefront section). New public `/api/pages/[slug]`; validated settings keys; storefront renders D1 overrides with bundled-default fallbacks. E2E extended to **102 checks, 102/102 PASS, 0 console errors**; visual check clean.
-- **2026-12-08 (f): zero-GitHub-dependency audit + prod verification tooling** (WORKLOG 2026-12-08 (f)): runtime is 100% Cloudflare (no external hosts in source or new build; fonts/images self-hosted; deploys are direct wrangler uploads). `scripts/prod-verify.mjs` committed (public + full admin/product-upload cycle, all mutations restored).
-- **2026-12-08 (g): push + deploy + production verification** (WORKLOG 2026-12-08 (g)): pushed `0cae1b4..e316670`; deployed **`933af65c`** (198 files); `prod-verify.mjs` **12/12 PASS on both `jxshoesbd.pages.dev` and `jx.mishu.dev`**; live home HTML now zero external hosts (z-cdn/Google Fonts/GitHub all gone — self-host fixes are LIVE); new product→live-in-catalog→real-browser-rendered proven on production within ~2s (test row deleted; catalog exactly 32 products, settings only `categorySizes`+`shipping`). `scripts/prod-page-live.mjs` added (Playwright live-page check).
+- Everything through 2026-12-08 (g) (old-account deployment `933af65c`, push `0cae1b4..e316670`, prod-verify tooling).
+- **2026-12-08 (h): full migration to the new Cloudflare account + jxshoesbd.com** (WORKLOG 2026-12-08 (h)): Pages project **`jxshoesbd-com`** (env `SESSION_SECRET` + `ADMIN_HASH` from client password — hash-only, D1 `6636e25b` + R2 `jxshoes-assets` bound); data migrated 1:1 (32 products with ids preserved, 2 orders, categorySizes+shipping); **deployed `98b027ae`**; DNS apex+www proxied to `jxshoesbd-com.pages.dev`, custom domains active, **both hostnames 200**; R2 seeded 58/58 (boto3, immutable cache headers); `prod-verify.mjs` **34/34 on https://jxshoesbd.com incl. the FULL admin cycle with the client's password** (page override browser-rendered, nav/mega/footer save→restore, upload→product→live-in-browser→delete→R2 origin cleanup); guest order `JX-20261208-Q4JICW` PASS + cleanup verified; bucket pristine (58, 0 orphans). New tooling: `setup-pages-project.mjs`, `migrate-d1-old-to-new.mjs`, `seed-r2-remote.py`, `prod-order-test.mjs`, `r2-prune.py`.
 
 ## In progress / stopping point
 
-- Nothing mid-change. GitHub = `e316670` (in sync), production = deployment `933af65c` (in sync), production data clean (32 products, no leftover verify rows).
-- **One open item, client-only:** production `/admin` password is different from the local test password (`jx-admin-2026` → 401), so the authenticated panel cycle ran locally (102/102) but not against production. When the client signs into `/admin` with their own password, the panel drives the exact D1/settings pipeline verified live in (g); optionally share the production password (or reset `ADMIN_HASH` in Pages settings) to run the full admin cycle on production with `PROD_ADMIN_PW=… node scripts/prod-verify.mjs`.
+- Nothing mid-change. Production = `jxshoesbd.com` on the new account (deployment `98b027ae`), data clean (32 products, 2 seeded orders, settings untouched), R2 = exactly 58 objects.
+- **Old account still running** (`jxshoesbd.pages.dev` + `jx.mishu.dev`, deployment `933af65c`) — decommission there whenever the client decides; it is fully independent.
+- Credentials shared in chat (GitHub PAT, old + new Cloudflare tokens, R2 keys) were used inline only and never stored — rotate them now that work is done.
+- Commit `83e0995` is the last pushed commit; the (h) work (wrangler.toml retarget + 6 scripts + docs) is committed and pushed as part of this session's closing step.
 
 ## Coverage ledger (§3.4)
 

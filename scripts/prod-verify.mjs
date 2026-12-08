@@ -19,6 +19,26 @@
 import fs from "node:fs";
 import { DEFAULT_PAGES } from "../lib/page-content.js";
 
+/* playwright is optional (browser-level render checks) — resolvable when run
+   with NODE_PATH=$(npm root -g); without it those checks SKIP cleanly */
+let chromium = null;
+try { ({ chromium } = await import("playwright")); } catch { chromium = null; }
+
+/* launch a headless browser, load url, assert the text becomes visible —
+   used for client-side-rendered content (page overrides, new-slug products) */
+async function assertBrowserText(url, text, timeout = 15000) {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  let rendered = false, detail = "";
+  try {
+    await page.goto(url, { waitUntil: "networkidle", timeout: 45000 });
+    await page.waitForFunction((t) => document.body.innerText.includes(t), text, { timeout });
+    rendered = true;
+  } catch (e) { detail = String(e.message || e).slice(0, 110); }
+  await browser.close();
+  return { rendered, detail };
+}
+
 const BASE = (process.env.PROD_BASE || "https://jxshoesbd.pages.dev").replace(/\/$/, "");
 const ADMIN_PW = process.env.PROD_ADMIN_PW || "";
 const LOG = "/tmp/prod-verify.log";
@@ -157,8 +177,15 @@ if (ADMIN_PW) {
     const putT = await req("/api/settings", { method: "PUT", admin: true, body: { pageTerms: override } });
     const afterT = await req("/api/pages/terms");
     check("pageTerms saved → /api/pages/terms serves override", putT.status === 200 && afterT.data?.page?.sections?.[0]?.title === "1. PROD VERIFY HEADING", `${putT.status}`);
-    const tHtml = await (await fetch(`${BASE}/terms`, { redirect: "follow" })).text();
-    check("/terms renders the override on production", tHtml.includes("1. PROD VERIFY HEADING"));
+    /* the /terms page applies the D1 override CLIENT-side — raw HTML always shows
+       the prerendered default, so verify in a real browser (needs playwright via
+       NODE_PATH=$(npm root -g)); without it the API-level check above stands */
+    if (!chromium) {
+      console.log("  SKIP  /terms browser render check — playwright not resolvable (run with NODE_PATH=$(npm root -g))");
+    } else {
+      const r = await assertBrowserText(`${BASE}/terms`, "1. PROD VERIFY HEADING");
+      check("/terms renders the override (browser-level)", r.rendered, r.detail);
+    }
     await req("/api/settings", { method: "PUT", admin: true, body: { pageTerms: orig.pageTerms ?? DEFAULT_PAGES.terms } });
     const restoredT = await req("/api/pages/terms");
     const backDefault = restoredT.data?.page ? restoredT.data.page.sections?.[0]?.title === "1. About these terms" : true;
@@ -205,8 +232,10 @@ if (ADMIN_PW) {
     check("image upload → R2 (/api/img URL)", up.status === 200 && !!imgKey && /^\/api\/img\//.test(imgUrl || ""), `${up.status} ${JSON.stringify(up.data?.uploaded || [])}`);
     const slug = `prod-verify-${Date.now().toString(36)}`;
     const product = {
-      name: "Prod Verify Runner", slug, brand: "UrbanAce", category: "men", subcategory: "Sneakers",
-      price: 1999, oldPrice: 2499, badge: null, active: 1, sizes: ["9", "10"],
+      /* category/subcategory must be a pair accepted by SUBCATS in
+         functions/api/products/_shared.js — "Sneakers" is boys/girls only */
+      name: "Prod Verify Runner", slug, brand: "UrbanAce", category: "men", subcategory: "Casual Shoes",
+      price: 1999, oldPrice: 2499, badge: null, active: 1, sizes: [9, 10],  /* numbers — men sizes 6-11 per categorySizes */
       variants: [{ colorName: "Black", images: [imgUrl] }], features: ["Verification product"],
     };
     const created = await req("/api/products", { method: "POST", admin: true, body: product });
@@ -216,16 +245,28 @@ if (ADMIN_PW) {
     check("new product LIVE in public catalog immediately", !!found, `${(pub.data?.products || []).length} products`);
     const imgRes = await fetch(`${BASE}${imgUrl}`);
     check("uploaded image served from R2", imgRes.status === 200, `${imgRes.status}`);
+    /* brand-new D1-only slugs: /product/<slug> 302s to the live client-side
+       renderer (/product?slug=…) by design — the shell HTML never contains
+       the name, so assert the followed 200 here and the rendered name via
+       browser right after */
     const ppage = await fetch(`${BASE}/product/${slug}`);
-    const pHtml = await ppage.text();
-    check("new product page live at /product/<slug>", ppage.status === 200 && pHtml.includes("Prod Verify Runner"), `${ppage.status}`);
+    check("new product page live (302 → client renderer → 200)", ppage.status === 200, `${ppage.status}`);
+    if (chromium) {
+      const r = await assertBrowserText(`${BASE}/product/${slug}`, "Prod Verify Runner");
+      check("new product renders in browser right after publish", r.rendered, r.detail);
+    } else {
+      console.log("  SKIP  browser render check for new product (playwright unavailable)");
+    }
     const search = await req(`/api/products`);
     check("product searchable right after publish", (search.data?.products || []).some((p) => p.name.includes("Prod Verify")));
 
     const del = await req(`/api/products/${created.data?.id}`, { method: "DELETE", admin: true });
     check("verification product deleted", del.status === 200 && del.data?.ok === true, `${del.status}`);
-    const imgAfter = await fetch(`${BASE}${imgUrl}`);
-    check("uploaded R2 image removed after delete (404)", imgAfter.status === 404, `${imgAfter.status}`);
+    /* /api/img answers with immutable year-long Cache-Control, so the edge can
+       keep serving a just-deleted key from cache; a unique query busts the
+       cache key and hits origin R2 — that is the deletion proof */
+    const imgAfter = await fetch(`${BASE}${imgUrl}?deleted-check=${Date.now()}`);
+    check("uploaded R2 image removed from origin after delete (404)", imgAfter.status === 404, `${imgAfter.status}`);
     const pub2 = await req("/api/products");
     check("catalog back to original size", !(pub2.data?.products || []).some((p) => p.slug === slug));
 

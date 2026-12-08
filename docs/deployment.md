@@ -106,3 +106,46 @@ them on an intact DB is a no-op.
 - `public/_routes.json` is generated — run `node scripts/gen-routes.mjs` after changing slugs.
 - Product images and hero campaign art are **self-hosted** (`public/img/products/`, `public/hero/`,
   fonts in `public/fonts/`) — no third-party CDN dependency at runtime.
+
+## Production home (2026-12-08 migration): new Cloudflare account + jxshoesbd.com
+
+The site now runs on the client's new Cloudflare account. IDs (identifiers, not secrets):
+
+| Resource | Value |
+| --- | --- |
+| Pages project | `jxshoesbd-com` (`jxshoesbd-com.pages.dev` — `jxshoesbd.pages.dev` is held by the old account, page names are globally unique) |
+| Production deployment | `98b027ae` |
+| D1 database | `jxshoes-db` = `6636e25b-cee0-4d58-8c42-84409f465a83` (wrangler.toml points here) |
+| R2 bucket | `jxshoes-assets` (58 seeded product images, content-hash keys) |
+| Domain | `jxshoesbd.com` + `www` → CNAME `jxshoesbd-com.pages.dev` (proxied), Pages custom domains **active** |
+| Env vars (production + preview) | `SESSION_SECRET`, `ADMIN_HASH` (`pbkdf2:100000:<salt b64url>:<hash b64url>`, SHA-256, 16-byte salt — password value lives only in the client's head / hash on Cloudflare) |
+
+Deploy to production (credentials via env, never stored):
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=<new acc id> CLOUDFLARE_API_TOKEN=<new token> \
+  npx wrangler pages deploy out --project-name jxshoesbd-com --branch main --commit-dirty=true
+```
+
+Verify (public-only, or full admin cycle incl. upload→product→live→delete→R2 cleanup):
+
+```bash
+node scripts/prod-verify.mjs                                            # public, base defaults to jxshoesbd.pages.dev — set PROD_BASE!
+PROD_BASE=https://jxshoesbd.com node scripts/prod-verify.mjs
+NODE_PATH=$(npm root -g) PROD_BASE=https://jxshoesbd.com PROD_ADMIN_PW='<pw>' node scripts/prod-verify.mjs   # 34 checks
+BASE=https://jxshoesbd.com node scripts/prod-order-test.mjs             # guest-order smoke test (+ --cleanup <order_no> with CF_* env)
+```
+
+R2 ops: reseed from the repo with `R2_* env python3 scripts/seed-r2-remote.py`; prune orphaned
+verification uploads with `python3 scripts/r2-prune.py [--apply]` (compares bucket vs
+`public/img/products/`). One-time account setup (re-runnable): `scripts/setup-pages-project.mjs`;
+account-to-account data move: `scripts/migrate-d1-old-to-new.mjs`.
+
+**API shape gotcha:** Pages `deployment_configs.r2_buckets` bindings take `{name}` — wrangler.toml's
+`{bucket_name}` is rejected with "Invalid R2 bucket name ()" there.
+
+## Old account (pre-migration, still running, independent)
+
+`jxshoesbd.pages.dev` + `jx.mishu.dev` — Pages project `jxshoesbd`, deployment `933af65c`,
+D1 `a4c6f4db-…`, R2 `jxshoes-assets`. Decommission (pause/delete project) there whenever the
+client decides; the new account has its own copies of everything.

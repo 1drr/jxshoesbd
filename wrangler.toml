@@ -1,12 +1,13 @@
-name = "jxshoesbd"
+name = "jxshoesbd-com"
 pages_build_output_dir = "out"
 compatibility_date = "2026-01-01"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "jxshoes-db"
-database_id = "a4c6f4db-1917-43f5-bab5-b0cc3d910807"
+database_id = "6636e25b-cee0-4d58-8c42-84409f465a83"
 
+# R2 IMAGES binding — also set on the Pages project via API (see deployment.md).
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "jxshoes-assets"
