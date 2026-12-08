@@ -1,13 +1,13 @@
 # Worklog
 
-## 2026-12-08 (h) — Brand pass: site title "JX Shoes", favicon set, OG image, per-page SEO, footer admin link removed
+## 2026-12-08 (i) — Brand pass: site title "JX Shoes", favicon set, OG image, per-page SEO, footer admin link removed
 
 **Task (client):** on a separate local branch (`agent/discovery-20261208`) — 1) professional OG, 2) favicon built from the logo's icon mark (mark separated from the logotype), 3) site title "JX Shoes", 4) remove the admin-panel login link from the footer, 5) per-page SEO. Branch stayed local until the client approved push + deploy (approved later the same day, gated on all local tests being green).
 
 **Work done:**
 - **Favicon set from the mark** (`scripts/make-favicon-set.py` kept outside the repo): the runner mark (logo columns 0–359, verified via column-gap analysis of the alpha channel) was separated from the "J.X SHOES" logotype and rendered on the ink tile `#111111` in brand red `#ec1e24`. New files in `public/`: `favicon.png` (512, replaces the old mark+text one), `favicon.ico` (16/32/48), `favicon-16.png`, `favicon-32.png`, `apple-touch-icon.png` (180, opaque), `icon-192.png`, `icon-512.png` (rounded tiles), `site.webmanifest`.
 - **OG image** (`public/og/jxshoes-og.jpg`, 1200×630, 113 KB): rendered from an HTML card with the self-hosted Montserrat fonts (Playwright screenshot) — campaign photo `campaign-street-wide` + left scrim + white logotype + "EVERY STEP, A STATEMENT" headline + USP pills (COD nationwide / free Dhaka delivery over Tk 2,000 / 7-day returns). Matches the hero's cinematic dark-studio art direction.
-- **Root metadata** (`app/layout.jsx`): `metadataBase: https://jx.mishu.dev` (matches the sitemap BASE), title `{ default: "JX Shoes", template: "%s | JX Shoes" }`, new customer-facing description (no "demo" wording), `openGraph` (website, siteName, locale, `/og/jxshoes-og.jpg`), `twitter.card: summary_large_image`, full `icons` config + `manifest`.
+- **Root metadata** (`app/layout.jsx`): `metadataBase: https://jxshoesbd.com` (matches the sitemap BASE; switched from the old jx.mishu.dev during rebase onto the new-account migration), title `{ default: "JX Shoes", template: "%s | JX Shoes" }`, new customer-facing description (no "demo" wording), `openGraph` (website, siteName, locale, `/og/jxshoes-og.jpg`), `twitter.card: summary_large_image`, full `icons` config + `manifest`.
 - **Per-page SEO** (delegated to two parallel agents, then reviewed and corrected):
   - Static server pages: `/shop`, `/about`, `/privacy`, `/terms` got updated title/description/canonical; `/not-found` got "Page Not Found".
   - `"use client"` pages cannot export metadata, so each got a small server `layout.jsx`: `/register`, `/login`, `/cart`, `/checkout`, `/wishlist`, `/search`, `/product`, `/account`, `/account/profile`. `app/account/layout.jsx` (previously a client component) was refactored into `app/account/AccountShell.jsx` (byte-identical, verified against HEAD) + a server layout.
@@ -15,7 +15,7 @@
   - Indexing policy: `/login`, `/cart`, `/checkout`, `/wishlist`, `/search`, `/product` (query-page fallback) → `noindex, follow`; `/account`, `/account/profile` → `noindex, nofollow`; admin pages stay `noindex, nofollow` (titles updated to the new brand via `title.absolute`).
 - **Footer:** the "Store Admin Panel" → `/admin` link was removed from `components/Footer.jsx` (info column).
 - **Review fixes after my own audit of the agents' output:** (1) the noindex in `app/product/layout.jsx` cascaded to `/product/[slug]` (segment inheritance) making every prerendered product page noindex — moved the query-page to the route group `app/product/(live)/` so only `/product` itself is noindex; (2) "Girls's/Boys's" possessive; (3) profile title suffix via `title.absolute`; (4) admin titles; (5) home canonical `/` added to `app/page.jsx` (root intentionally sets no site-wide canonical — alternates cascade).
-- **`public/robots.txt` added:** allow all, disallow `/admin` + `/api`, `Sitemap: https://jx.mishu.dev/sitemap.xml`.
+- **`public/robots.txt` added:** allow all, disallow `/admin` + `/api`, `Sitemap: https://jxshoesbd.com/sitemap.xml`.
 
 **Verification (all local, real runs):**
 - `npm run build` clean (3×); exported HTML audited for 19 routes: titles ("JX Shoes" home, "%s | JX Shoes" elsewhere), canonicals, robots directives, `og:image` on every page, product pages carry their own cover OG image; `rel="manifest"`, `favicon-32/16/ico`, `apple-touch-icon` links present.
