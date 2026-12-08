@@ -104,8 +104,10 @@ const nonR2 = (cat.data?.products || []).filter((p) => (p.images || []).some((u)
 check("all product images served from own R2 (/api/img)", nonR2 === 0, `${nonR2} off-R2`);
 
 const cfg = await req("/api/config");
-check("/api/config exposes navItems (new build live)", Array.isArray(cfg.data?.navItems), JSON.stringify(cfg.data?.navItems?.map?.((n) => n.label)));
-check("/api/config exposes menuSubcats/menuColors/footerCols", !!(cfg.data?.menuSubcats && cfg.data?.menuColors && cfg.data?.footerCols));
+/* keys must exist in the response; their VALUES are null until the admin saves
+   an override (bundled defaults serve) — that null state is correct */
+check("/api/config exposes navItems key (new build live)", cfg.data != null && "navItems" in cfg.data, JSON.stringify(cfg.data?.navItems));
+check("/api/config exposes menuSubcats/menuColors/footerCols keys", !!(cfg.data && ["menuSubcats", "menuColors", "footerCols"].every((k) => k in cfg.data)));
 
 const pageTerms = await req("/api/pages/terms");
 check("/api/pages/terms 200 ok:true (new build live)", pageTerms.status === 200 && pageTerms.data?.ok === true, `${pageTerms.status}`);

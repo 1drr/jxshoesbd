@@ -262,3 +262,20 @@ home · live catalog (32 products from D1) · shop · product page · size selec
 - **New tooling committed:** `scripts/prod-verify.mjs` — public checks (13 routes, 404, catalog/R2, config keys, pages API, sitemap, auth gate, external-host scan on rendered HTML) + optional full admin cycle with `PROD_ADMIN_PW` (login, static-page override → API → rendered page, nav/mega/footer save → config → restore, **product upload → publish → live in catalog + /product page → delete → R2 image removed**). Every mutation restored; credentials env-only. Docs: `docs/deployment.md` gains the one-shot verification section.
 
 **Verification of the tooling:** public-only run against production: 8 PASS / 4 FAIL where the 4 FAILs are exactly the expected old-build markers (2× config keys, pages API, external-host scan showing the undeployed hotlinks). Local full-stack run of the same code: E2E 102/102 (previous turn).
+
+## 2026-12-08 (g) — PUSHED + DEPLOYED (933af65c); production verified end-to-end
+
+**Client shared credentials in chat (used inline, never stored):** GitHub PAT, `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`, and R2 S3 keys (not needed — the Pages API token covers the deploy; S3 keys were not used).
+
+**Executed**
+1. `node scripts/gen-routes.mjs` → no diff (idempotent); fresh `npm run build` → static export OK.
+2. **Push:** `git push https://<PAT>@github.com/1drr/jxshoesbd.git HEAD:refs/heads/main` → `0cae1b4..e316670`; origin URL left clean (no token in `.git/config`).
+3. **Deploy:** `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… npx wrangler pages deploy out --project-name jxshoesbd --branch main --commit-dirty=true` → **deployment `933af65c`**, 198 files uploaded (46 deduped), Functions bundle live.
+
+**Production verification (all green)**
+- **`scripts/prod-verify.mjs` public suite: 12/12 PASS on both `jxshoesbd.pages.dev` AND custom domain `jx.mishu.dev`** — 13 routes 200, unknown 404, catalog live 32 products all on `/api/img` (R2), config exposes `navItems`/`menuSubcats`/`menuColors`/`footerCols` keys, `/api/pages/terms` 200 + bogus slug 404, sitemap carries slugs, anonymous admin writes 401.
+- **"All-Cloudflare" goal CONFIRMED on the live site:** home HTML now has **zero** `z-cdn`/`chatglm`/`fonts.googleapis`/`githubusercontent`/jsdelivr/unpkg references (the pre-deploy build hotlinked all of these); the external-host scan passes on `/`, `/terms`, `/about`. Runtime is 100% Cloudflare Pages + D1 + R2.
+- **New product → live immediately (production, real evidence):** inserted a `D1 Pipeline Verify Runner` row into remote D1 (`wrangler d1 execute --remote`) mirroring the panel's INSERT → **public `/api/products` showed it instantly (33/33, found=True)** → `/product/<slug>` → 302 → `/product?slug=…` (documented live-renderer design for post-build slugs) → **real-browser check `scripts/prod-page-live.mjs` (Playwright): name visible ✓, price ✓, R2 image loading ✓, zero page errors ✓** — all within ~2 seconds of the write. Row deleted afterwards → catalog back to exactly 32, zero verify rows (three cleanup passes each confirmed 32/0). Production D1 state: 32 products, settings table holds only `categorySizes` + `shipping` (no admin overrides yet — bundled defaults serve, as expected).
+- **`prod-verify.mjs` check fixed during the run:** config keys must be tested for *existence* (values are legitimately `null` until the admin saves an override) — the old Array check produced false negatives on the fresh deploy.
+
+**Admin panel on production — one known limit, honestly stated:** `PROD_ADMIN_PW='jx-admin-2026'` (the local test password) → **401**, i.e. production `ADMIN_HASH` (Pages env var, client-held) differs from the local one; the full authenticated panel cycle (page/nav/mega/footer saves + upload via panel UI) therefore ran only locally (102/102). Auth behavior on production is verified from the outside (wrong password 401, anonymous writes 401, rate limiting untouched: 2 failed attempts total). The moment the client signs into `/admin` with their own password, the panel drives the same D1/settings pipeline proven live above.
