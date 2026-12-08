@@ -471,10 +471,7 @@ export default function Header() {
       <div className={cx("hidden bg-[#ec1e24] text-white md:block", scrolled && "lg:hidden")}>
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 text-[11px] font-medium tracking-[0.06em]">
             <div className="flex items-center gap-5">
-              <Link href="/about" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
-                <IconLocation className="h-3.5 w-3.5" /> Find A Store
-              </Link>
-              <Link href="/account" className="hidden items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white lg:flex">
+              <Link href="/account" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
                 Track Order
               </Link>
             </div>
@@ -515,26 +512,21 @@ export default function Header() {
               <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
             </button>
 
-            {/* desktop search trigger — opens dialog */}
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-haspopup="dialog"
-              aria-label="Search shoes, bags and more"
-              className={cx(
-                "group hidden items-center gap-3 rounded-full border border-neutral-200 bg-neutral-50 pr-2.5 pl-4 text-left transition hover:border-neutral-300 hover:bg-white hover:shadow-sm focus-visible:ring-2 focus-visible:ring-red-700/30 lg:flex",
-                scrolled ? "h-9 w-9 shrink-0 justify-center px-0 pl-0" : "h-10 min-w-0 max-w-[340px] flex-1"
-              )}
-            >
-              <IconSearch className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:text-red-700" />
-              {!scrolled && (
-                <>
-                  <span key={hint} className="animate-fade-in min-w-0 flex-1 truncate text-[13px] text-neutral-400">
-                    {SEARCH_HINTS[hint]}
-                  </span>
-                  <kbd className="shrink-0 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400">/</kbd>
-                </>
-              )}
-            </button>
+            {/* desktop search trigger — wide bar in the default header, opens dialog */}
+            {!scrolled && (
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-haspopup="dialog"
+                aria-label="Search shoes, bags and more"
+                className="group hidden h-10 min-w-0 max-w-[340px] flex-1 items-center gap-3 rounded-full border border-neutral-200 bg-neutral-50 pr-2.5 pl-4 text-left transition hover:border-neutral-300 hover:bg-white hover:shadow-sm focus-visible:ring-2 focus-visible:ring-red-700/30 lg:flex"
+              >
+                <IconSearch className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:text-red-700" />
+                <span key={hint} className="animate-fade-in min-w-0 flex-1 truncate text-[13px] text-neutral-400">
+                  {SEARCH_HINTS[hint]}
+                </span>
+                <kbd className="shrink-0 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400">/</kbd>
+              </button>
+            )}
           </div>
 
           {/* logo — absolutely centered on mobile/tablet so it can never shift; normal flow on desktop */}
@@ -545,8 +537,19 @@ export default function Header() {
           {/* inline nav when scrolled (desktop) */}
           {scrolled && <nav className="hidden flex-1 items-center justify-center lg:flex">{navItems(true)}</nav>}
 
-          {/* right actions: account · wishlist · cart */}
+          {/* right actions: search (compact) · account · wishlist · cart */}
           <div className={cx("flex flex-1 items-center justify-end gap-0.5 sm:gap-1", scrolled && "lg:flex-none")}>
+            {/* desktop search — icon-only in the compact header, before account, styled like the other action icons */}
+            {scrolled && (
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-haspopup="dialog"
+                aria-label="Search shoes, bags and more"
+                className="hidden rounded-full p-2 text-neutral-900 transition hover:bg-neutral-100 sm:p-2.5 lg:flex"
+              >
+                <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
+              </button>
+            )}
             {/* account */}
             <Link
               href={user ? "/account" : "/login"}

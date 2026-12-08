@@ -14,21 +14,13 @@ import { IconArrowRight } from "./Icons";
  * (promo ticker + nav, measured in JS → --chrome), so ticker + header + hero
  * exactly cover the fold. Art direction via <picture> on ORIENTATION: tall
  * crop in portrait, wide crop in landscape.
- * Controls: one floating bottom-center pill — prev arrow, dash indicators,
- * pause, next arrow (safe-area aware). Swipe + keyboard arrows still work.
+ * No visible controls (removed on request): the carousel auto-advances and
+ * stays operable via swipe gestures and keyboard arrows.
  * Slide content is admin-controlled (audit G-4): SiteProvider serves the
  * slides saved in D1 settings (image, copy, CTAs, order); the bundled
  * /hero/<id>-{wide,tall}.jpg files are the static fallback. Admin slides
  * carry one image URL applied to both orientations (object-fit covers).
  */
-
-function Chevron({ dir }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {dir === "left" ? <path d="m15 5-7 7 7 7" /> : <path d="m9 5 7 7-7 7" />}
-    </svg>
-  );
-}
 
 const FIRST = 0; /* eager + high priority: the LCP slide is always index 0 */
 
@@ -63,13 +55,13 @@ function Slide({ s, active }) {
         />
       </picture>
 
-      {/* legibility scrims: side fade where the copy sits + bottom vignette for the pill */}
+      {/* legibility scrims: side fade where the copy sits + gentle bottom vignette */}
       <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent max-md:bg-gradient-to-t max-md:from-black/75 max-md:via-black/40" aria-hidden="true" />
-      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/45 to-transparent max-md:h-20" aria-hidden="true" />
+      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent" aria-hidden="true" />
 
       {/* copy overlay — left-centered on desktop, bottom-anchored above the pill on phones */}
       <div className="absolute inset-y-0 left-0 flex items-center md:w-[46%] lg:w-[42%]">
-        <div className="w-full px-5 pb-[calc(4.25rem+env(safe-area-inset-bottom))] max-md:pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:px-10 md:pb-10 lg:pl-16">
+        <div className="w-full px-5 pb-[calc(2.25rem+env(safe-area-inset-bottom))] max-md:pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-10 md:pb-10 lg:pl-16">
           <div key={s.id} className="animate-fade-up flex flex-col items-start">
             <p className="hero-chip inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-sm md:px-3.5 md:py-1.5 md:text-[11px]">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.accent }} />
@@ -171,49 +163,6 @@ export default function Hero() {
           {slides.map((s, i) => (
             <Slide key={s.id} s={s} active={i === idx} />
           ))}
-        </div>
-
-        {/* Bata-style floating pill: prev · dashes · pause · next (safe-area aware) */}
-        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/55 px-2 py-1.5 text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.55)] backdrop-blur-md sm:gap-2 sm:px-2.5">
-          <button
-            onClick={prev}
-            aria-label="Previous slide"
-            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
-          >
-            <Chevron dir="left" />
-          </button>
-          <div className="flex items-center gap-1.5 px-0.5" role="tablist" aria-label="Slides">
-            {slides.map((s, i) => (
-              <button
-                key={s.id}
-                onClick={() => go(i)}
-                aria-label={`Go to slide ${i + 1} — ${s.chip}`}
-                aria-current={i === idx}
-                className={cx(
-                  "h-1.5 rounded-full transition-all duration-300",
-                  i === idx ? "w-7 bg-white" : "w-3.5 bg-white/40 hover:bg-white/70"
-                )}
-              />
-            ))}
-          </div>
-          <button
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? "Play carousel" : "Pause carousel"}
-            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
-          >
-            {paused ? (
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
-            )}
-          </button>
-          <button
-            onClick={next}
-            aria-label="Next slide"
-            className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-white/15"
-          >
-            <Chevron dir="right" />
-          </button>
         </div>
       </div>
     </section>
