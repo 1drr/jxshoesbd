@@ -27,10 +27,15 @@ const FIRST = 0; /* eager + high priority: the LCP slide is always index 0 */
 /* bundled art-directed crops for the static fallback slides */
 const isLocalHero = (id) => /^[a-z0-9-]+$/.test(id) && !id.includes("/");
 
-function Slide({ s, active }) {
-  /* admin-uploaded image URL wins; fallback slides use orientation crops */
+function Slide({ s, active, eager }) {
+  /* admin-uploaded image URL wins; bundled slides use orientation crops.
+     Art direction bug fix (2026-12-08): the tall crop used to apply only when
+     `image` was unset — but every bundled slide sets `image`, so portrait
+     devices always received the wide photo. Now any bundled /hero/<id>-wide.jpg
+     pairs with its own <id>-tall.jpg; remote/admin URLs stay single-image. */
   const img = s.image || `/hero/${s.id}-wide.jpg`;
-  const tall = isLocalHero(s.id) && !s.image ? `/hero/${s.id}-tall.jpg` : img;
+  const hasLocalPair = isLocalHero(s.id) && /^\/hero\/[a-z0-9-]+-wide\.jpg$/.test(img);
+  const tall = hasLocalPair ? img.replace("-wide.jpg", "-tall.jpg") : img;
   return (
     <div
       className={cx("hero-stage relative w-full shrink-0 overflow-hidden bg-neutral-200", active ? "" : "pointer-events-none")}
@@ -39,16 +44,17 @@ function Slide({ s, active }) {
       aria-label={`${s.chip}: ${String(s.title).replace("\n", " ")}`}
       aria-hidden={!active}
     >
-      {/* art-directed photo by orientation: tall crop in portrait, wide in landscape */}
+      {/* art-directed photo by orientation: tall crop in portrait, wide in landscape
+          (source only when a distinct tall variant exists — admin/R2 URLs stay single-image) */}
       <picture>
-        <source media="(orientation: portrait)" srcSet={tall} width="768" height="1536" />
+        {tall !== img && <source media="(orientation: portrait)" srcSet={tall} width="768" height="1536" />}
         <img
           src={img}
           width="1536"
           height="768"
           alt={s.alt || s.title}
-          loading={s.id === FIRST ? "eager" : "lazy"}
-          fetchPriority={s.id === FIRST ? "high" : undefined}
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : undefined}
           decoding="async"
           draggable={false}
           className="absolute inset-0 h-full w-full object-cover"
@@ -161,7 +167,7 @@ export default function Hero() {
           style={{ transform: `translateX(-${idx * 100}%)` }}
         >
           {slides.map((s, i) => (
-            <Slide key={s.id} s={s} active={i === idx} />
+            <Slide key={s.id} s={s} active={i === idx} eager={i === FIRST} />
           ))}
         </div>
       </div>

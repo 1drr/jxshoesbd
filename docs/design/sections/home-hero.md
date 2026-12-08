@@ -13,6 +13,13 @@
 > every device; trust strip "not needed"): the stage is now `100svh − real header
 > chrome`, so promo ticker + nav + hero exactly cover the fold on any device, and
 > the trust strip was removed from the hero.
+>
+> **Update 2026-12-08** (client request: professional model photography like shoe
+> brand ads, ≥3 images, separate mobile/PC sizing): 3 model-led campaign slides
+> (`campaign-street`, `campaign-heels`, `campaign-formal`) were added at the TOP of
+> the carousel (9 slides total), generated with the z-ai image API at 1536×768
+> (wide/PC) and 768×1536 (tall/mobile). This exposed and fixed an art-direction
+> bug: the tall crop never applied to bundled slides (see Assets).
 
 ## Purpose & user goal
 
@@ -23,14 +30,17 @@ section peeking below the fold, on any device.
 
 ## Design
 
-Each slide: a full-bleed generated studio photo (single pair of shoes on a brand-tinted
-gradient backdrop) + a gradient scrim where the copy sits (left-side fade in landscape,
-bottom-up fade in portrait) + overlay copy: chip badge, 2-line uppercase headline
-(`\n` in `title`), subline, 1–2 pill CTAs (white primary / outline secondary).
-Controls — one floating dark pill, bottom-center: prev arrow · dash indicators ·
-pause · next arrow. Touch swipe + keyboard ArrowLeft/Right + dash buttons are equal
-navigation paths. (The former trust strip under the track was removed by client
-request; delivery/returns/COD/EMI copy now lives nowhere in the hero.)
+Each slide: a full-bleed generated photo + a gradient scrim where the copy sits
+(left-side fade in landscape, bottom-up fade in portrait) + overlay copy: chip
+badge, 2-line uppercase headline (`\n` in `title`), subline, 1–2 pill CTAs (white
+primary / outline secondary). Since 2026-12-08 the carousel leads with three
+**model-led campaign photos** (street sneakers, women's heels, leather formals —
+South Asian models, unbranded shoes, no baked-in text) followed by the six studio
+product shots (single pair on a brand-tinted gradient backdrop). Controls — one
+floating dark pill, bottom-center: prev arrow · dash indicators · pause · next
+arrow. Touch swipe + keyboard ArrowLeft/Right + dash buttons are equal navigation
+paths. (The former trust strip under the track was removed by client request;
+delivery/returns/COD/EMI copy now lives nowhere in the hero.)
 
 ## Full-screen fit (the `--chrome` mechanism)
 
@@ -62,20 +72,34 @@ the section, `aria-hidden` + `tabIndex` management on inactive slides.
 ## Assets — regenerating slide images
 
 Images live in `public/hero/<id>-wide.jpg` (1536×768) and `<id>-tall.jpg` (768×1536),
-JPEG q82. To regenerate or add slides use `scripts/gen-hero-sdk.mjs` (z-ai image API;
+JPEG q82. To regenerate or add slides use `scripts/gen-hero-models.mjs` (z-ai image
+API via the SDK; supports `--only <id[,id]>` / `--orient wide,tall` filters;
 **sizes must be multiples of 32 within 512–2880px and ≤2²² pixels** — the CLI's
-documented size list is outdated, `1440x720` is rejected by the backend). Then convert
-with `scripts/convert-hero-images.py`. Keep prompts text-free (copy is HTML overlay)
-and keep the shoe composition: shoe on the right, clean left space (wide) / shoe in
-upper half, dark bottom fade (tall). Prompt lessons learned: "negative space for
-headline text" *invites* baked-in typography; always include an explicit no-text /
-no-logo / no-collage clause and visually QA every batch on a contact sheet.
+documented size list is outdated, `1440x720` is rejected by the backend). The
+script needs `z-ai-web-dev-sdk` resolvable from its own directory (sandbox copy:
+`/home/z/my-project/scripts/node_modules`). Convert PNG → JPEG with
+`scripts/convert-hero-images.py` (Pillow, q82).
+
+Keep prompts text-free (copy is HTML overlay) and keep the composition:
+wide → model on the RIGHT third walking leftward, clean empty LEFT half for the
+scrim/copy (mirror the image with Pillow if the model lands center/left);
+tall → full-length model in the upper two thirds, plain darker bottom third for
+the bottom-anchored copy. Prompt lessons learned: "negative space for headline
+text" *invites* baked-in typography, and even without it posters/signage/brand
+lookalikes (Nike logo, fake brand words like "SHOELY"/"PURCINO") leak into
+frames — always include the full no-text/no-signage/no-posters/no-logo clause,
+require "blank logo-free panels" on shoes, require headroom ("entire body from
+head to feet inside the frame"), and visually QA every batch on a contact sheet.
+Model photos in 2026-12-08: 3 of 6 first-draft images had text/logos, 1 regen had
+the head cropped — three QA rounds were needed; budget for that.
 
 ## Customization guide
 
-1. **Slide copy/CTAs** — edit the `SLIDES` array in `components/Hero.jsx` (`chip`,
-   `title` with `\n` line break, `sub`, `ctas[]`, `accent` = chip dot color). `alt`
-   must describe the generated photo.
+1. **Slide copy/CTAs** — edit the `DEFAULT_HERO_SLIDES` array in `lib/site.jsx`
+   (`chip`, `title` with `\n` line break, `sub`, `ctas[]`, `accent` = chip dot
+   color). `alt` must describe the generated photo. (Production saves admin
+   slides to D1 via `/admin` → Storefront; D1 slides override these defaults —
+   production currently has none saved, so the bundled defaults render.)
 2. **Add a slide** — generate `public/hero/<id>-wide.jpg` + `<id>-tall.jpg`, add a
    `SLIDES` entry with a unique `id`. Nothing else to register.
 3. **Timing** — autoplay interval in `Hero.jsx` (`setInterval(…, 6000)`); stage
@@ -95,20 +119,29 @@ no-logo / no-collage clause and visually QA every batch on a contact sheet.
 
 ## How to test
 
-Scripted: Playwright probes at 320/390 portrait, 844×390 landscape, 768/1280 —
-horizontal overflow == 0 and hero `getBoundingClientRect().bottom == innerHeight ± 2`
-(fold-fit) with "EMI AVAILABLE" absent from the body (see
-`/home/z/my-project/scripts/verify-hero.py`). Manual: swipe on a real phone,
-keyboard arrows after tabbing into the pill, `prefers-reduced-motion` in DevTools
-rendering emulation, 200% zoom at 1280.
+Scripted: `node scripts/verify-hero.mjs <out-dir> [--slides N]` (needs Playwright;
+sandbox uses `NODE_PATH=$(npm root -g)`) — probes horizontal overflow == 0 and hero
+`getBoundingClientRect().bottom == innerHeight ± 2` (fold-fit) at 320/390 portrait,
+844×390 landscape, 768/1280/1440, screenshots each viewport, and (with `--slides N`)
+advances N−1 slides with ArrowRight — **focus a slide CTA first** (the section
+handles keydown but is not itself focusable) and park the mouse over the hero to
+pause autoplay so steps are deterministic (transform must end at `−(N−1)00%`).
+Manual: swipe on a real phone, `prefers-reduced-motion` in DevTools rendering
+emulation, 200% zoom at 1280.
 
 ## Limitations / next steps
 
 - Generated imagery: verify each batch visually before deploy (AI artifacts happen);
-  regenerate individual slides with the SDK script if a shoe renders oddly.
+  regenerate individual slides with `scripts/gen-hero-models.mjs --only <id> --orient <wide|tall>`
+  if a shoe renders oddly.
 - On large portrait tablets (e.g. iPad Pro 1024×1366) the 768px-wide tall image is
   upscaled ~1.3× — slightly soft. If it bothers, generate a 1024×2048 tall variant
   (multiple of 32 ✓, 2²⁰ px ✓) and extend the `<picture>` sources.
+- Short-landscape phones (e.g. 844×390): the 2:1 wide photo cover-cropped into the
+  ~290px stage cannot show both the model's hair top and the shoes —
+  `object-position: center 40%` (`.hero-stage img` inside the short-landscape media
+  query in `app/globals.css`) keeps the face; the shoe detail lives in the tall crop
+  and other views. Regenerate a wider-framed wide photo if this ever looks cramped.
 - On 1280×900 desktop the slide-1 headline slightly overlaps the shoe (scrim +
   text-shadow keep it readable); regenerate that image with the shoe further right
   if it ever looks crowded.

@@ -1,20 +1,21 @@
 # Project State
 
-**Last updated:** 2026-12-07 (after full-screen hero + trust-strip removal)
+**Last updated:** 2026-12-08 (after 3 model-led campaign slides + art-direction bug fix)
 
 ## Done
 
 - Storefront fully functional on static fallback catalog; dev server runs clean (`next dev`, port 3000).
 - Hero responsive overhaul complete and verified (WORKLOG 2026-12-07): zero overflow, landscape handled.
-- Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07): 12 AI-generated studio images (6 slides × wide 1536×768 / tall 768×1536), scrim + HTML overlay copy, floating control pill. Verified: build passes, zero overflow, contact-sheet QA of all images.
-- Hero now **fills the entire first screen on every device** (`100svh − measured header chrome` via `--chrome`; orientation-based tall/wide art direction) and the **trust strip was removed** per client request (WORKLOG "full-screen fit + trust strip removed"). Verified: fold-fit probe (hero bottom == viewport bottom ±2px) at 320/390/844×390/768/1280, overflow 0 everywhere.
-- Docs baseline exists and was updated for the redesign (`docs/design/sections/home-hero.md`, this file, WORKLOG).
+- Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07): studio images, scrim + HTML overlay copy. Verified: build passes, zero overflow.
+- Hero now **fills the entire first screen on every device** (`100svh − measured header chrome`) and the **trust strip was removed** per client request (WORKLOG 2026-12-07).
+- **2026-12-08: 3 model-led campaign slides added** (`campaign-street`/`campaign-heels`/`campaign-formal`, 9 slides total) with mobile (768×1536) / PC (1536×768) art direction; **fixed the orientation art-direction bug** (tall crop never applied to bundled slides) and the LCP eager bug; short-landscape crop bias added. Verified: build ✓, 6-viewpoint probes ALL-OK, contact-sheet + in-browser visual QA (WORKLOG 2026-12-08).
+- Docs baseline exists and is current through 2026-12-08 (`docs/design/sections/home-hero.md`, this file, WORKLOG).
 
 ## In progress / stopping point
 
-- Nothing mid-change. Last commit: full-screen hero + trust-strip removal (local on `main`; **not pushed** — push awaits client approval per charter §16).
-- Earlier session's "not pushed" note was stale: commits up to `8a92cea` are already on GitHub `main` (verified by cloning).
+- Nothing mid-change. Latest commit(s) through the 2026-12-08 hero model slides are **local on `main`; not pushed — push awaits client approval per charter §16** (earlier commits up to `8a92cea` are on GitHub `main`).
 - Open client decision: delivery/returns/COD/EMI promises were only surfaced in the removed trust strip — client confirmed removal; consider moving them to product pages or footer later if missed.
+- Deploy note for whenever push+deploy is approved: production hero serves the bundled defaults (`/api/config` → `heroSlides: null` probed 2026-12-08), so the new slides go live with the static deploy — no D1 settings change needed.
 
 ## Coverage ledger (§3.4)
 
@@ -37,5 +38,5 @@
 ## Warnings
 
 - `public/_routes.json` is generated; regenerate via `scripts/gen-routes.mjs` after route changes (note its absolute-path assumption).
-- Never run `npm run build` while `next dev` is live — both write `.next/` and the dev server corrupts (MODULE_NOT_FOUND). Stop dev first.
-- Hero images are AI-generated: visually re-QA any regenerated batch before deploy (see `docs/design/sections/home-hero.md` for the regeneration workflow and the image-size rule).
+- Never run `npm run build` while `next dev` is live — both write `.next/` and the dev server corrupts (MODULE_NOT_FOUND). Stop dev first; killing `npm run dev`'s PID orphans the `next dev` child that still holds port 3000 — `pkill -f "next dev"` then restart.
+- Hero images are AI-generated: visually re-QA any regenerated batch before deploy (2026-12-08: 3/6 first drafts had baked-in text/logos — see `docs/design/sections/home-hero.md` for the regeneration workflow, the image-size rule and the QA checklist).
