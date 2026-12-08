@@ -7,10 +7,11 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 /* Site title: "JX Shoes" (client request). Child pages inherit the "%s | JX Shoes"
-   template; pages without a title (home) get the default. Canonical domain matches
-   the sitemap (functions/sitemap.xml.js) and the production custom domain. */
+   template; pages without a title (home) get the default. Canonical domain is the
+   live custom domain jxshoesbd.com (new Cloudflare account, see docs/deployment.md);
+   keep it in sync with functions/sitemap.xml.js and public/robots.txt. */
 export const metadata = {
-  metadataBase: new URL("https://jx.mishu.dev"),
+  metadataBase: new URL("https://jxshoesbd.com"),
   title: {
     default: "JX Shoes",
     template: "%s | JX Shoes",

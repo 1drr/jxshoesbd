@@ -10,7 +10,7 @@
  * Usage:
  *   node scripts/prod-verify.mjs                                  # public only
  *   PROD_ADMIN_PW='...' node scripts/prod-verify.mjs              # + admin cycle
- *   PROD_BASE=https://jxshoesbd.pages.dev (default) | PROD_BASE=https://jx.mishu.dev
+ *   PROD_BASE=https://jxshoesbd.com (default, live custom domain)
  *
  * Credentials are read from env only and never stored. Every admin mutation is
  * restored/cleaned: settings keys get their original values back, the test
@@ -39,7 +39,7 @@ async function assertBrowserText(url, text, timeout = 15000) {
   return { rendered, detail };
 }
 
-const BASE = (process.env.PROD_BASE || "https://jxshoesbd.pages.dev").replace(/\/$/, "");
+const BASE = (process.env.PROD_BASE || "https://jxshoesbd.com").replace(/\/$/, "");
 const ADMIN_PW = process.env.PROD_ADMIN_PW || "";
 const LOG = "/tmp/prod-verify.log";
 fs.writeFileSync(LOG, `prod-verify ${BASE} ${new Date().toISOString()}\n`);

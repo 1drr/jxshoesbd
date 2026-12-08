@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api
 
-Sitemap: https://jx.mishu.dev/sitemap.xml
+Sitemap: https://jxshoesbd.com/sitemap.xml

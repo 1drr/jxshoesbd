@@ -1,5 +1,5 @@
 /* Dynamic sitemap.xml — static pages + every active product slug from D1. */
-const BASE = "https://jx.mishu.dev";
+const BASE = "https://jxshoesbd.com";
 
 export async function onRequestGet({ env }) {
   const paths = ["", "/shop", "/about", "/privacy", "/terms", "/login", "/register"];
