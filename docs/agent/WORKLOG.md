@@ -1,5 +1,36 @@
 # Worklog
 
+## 2026-12-08 (d) — Full takeover audit: clone + preview + 88-check E2E + 9 fixes
+
+**Task (client):** read the master charter, clone the repo, open in preview, run a pro-grade audit of the whole codebase, verify everything functional — admin panel must be 100% functional — and fix everything found.
+
+**Coverage (§3.4):** full tree 126/126 files — every source file read line-by-line (app ×24, components ×17, lib ×7, functions ×22, migrations ×3, data ×1, scripts ×4, config ×7, docs ×9), 24 binaries inventoried, package-lock versions verified, LICENSE AGPL-3.0. `docs/agent/MASTER_PROMPT.md` diff-verified identical to the uploaded charter.
+
+**Environment built for real verification:** plain `next dev` cannot run the Pages Functions, so the audit ran `wrangler pages dev out` (wrangler added as devDependency) on port 3000 with **local D1** (3 migrations applied, catalog/settings seeded from the production API via `scripts/seed-prep.mjs`) and **local R2** (all 58 product images seeded through the app's own `/api/upload` path — which also verified admin auth + upload; `scripts/seed-r2.mjs`). Preview verified `ready`.
+
+**Fixes shipped (code):**
+1. **Admin hero save was impossible with bundled defaults** — `validateHeroSlides` capped slides at 10 while `DEFAULT_HERO_SLIDES` (StorefrontAdmin's editing base) now has 11 → the first "Save hero" always failed "Too many hero slides". Cap raised to 20. (Found by reading, proven by E2E a11.)
+2. **Checkout demo-mode fallback broken** — a non-JSON `/api/orders` answer (HTML 404 under plain `next dev`) produced "Order failed" instead of the local fallback; non-JSON/404 now treated as backend-unavailable (same pattern as `lib/auth.jsx`).
+3. **Product delete could break other products' images** — uploads are content-hash deduped, so a key can be shared by several products; delete now skips keys still referenced by other rows.
+4. **Order status filter interpolated into SQL** (allowlisted but string-interpolated) → bound parameter.
+5. **Static fallback catalog hotlinked all 58 images from `z-cdn.chatglm.cn`** (the open Medium finding) → images downloaded from production R2 into `public/img/products/`, `data/products.js` fully rewritten to local paths (0 CDN refs), category tiles re-pointed to product images.
+6. **Fonts hung on a third-party CDN** — Google Fonts was unreachable from the sandbox during the audit (blocked `load` event, screenshot hangs); Montserrat + Inter latin subsets self-hosted in `public/fonts/` (`scripts/selfhost-fonts.mjs`, 440 KB), `app/layout.jsx` now links `/fonts/fonts.css`. Build HTML has zero fonts.googleapis refs.
+7. `public/_headers` used C-style `/* */` comments that Cloudflare parses as splat rules with junk header lines → proper `#` comments (wrangler logs "Parsed 1 valid header rule").
+8. `functions/api/upload.js` silently dropped files beyond 12 → explicit 413.
+9. `scripts/gen-routes.mjs` hardcoded one sandbox's absolute paths → repo-relative via `import.meta.url`.
+
+Test-only fixes during E2E hardening (no app change): checkout/cart test selectors, wait strategy switched to `domcontentloaded` after fonts were self-hosted.
+
+**New tooling committed to the repo:** `scripts/e2e-jx.mjs` (**88 functional checks**), `scripts/seed-prep.mjs`, `scripts/seed-r2.mjs`, `scripts/selfhost-fonts.mjs`. Plus `docs/deployment.md` (the previously-missing runbook).
+
+**Verification:** `npm run build` ✓ 55 pages. **E2E 88/88 PASS, 0 failed, 0 console/page errors** on the final build — covering: storefront journeys (home 11 slides, search, mega menu, shop filters/sale, product page, cart math, REAL order through the API, 404, sitemap), zero overflow at 390px on 5 routes, customer accounts (register/session-no-hash/prefill/order-history/profile/password-change/re-login), and the ENTIRE admin panel: login + wrong password, dashboard stats/chart, products list/search/toggle-live/edit-persist/duplicate/delete(+R2 cleanup 404), Add Product with real image upload → publish → D1-only slug redirect → R2 delivery, orders lifecycle pending→confirmed→shipped→delivered + 409 on invalid transition + delete, customers list/search/delete, settings size charts + shipping bounds + config reflection, Storefront content admin (hero/promos/brands/footer all live on the storefront, incl. the 11-slide cap fix), CSRF 403, upload 415/413, session-expiry → login recovery, login rate limit 429, public order rate limit 5/10min → 429, admin mobile drawer at 390px. Visual QA of 8 screenshots (home desktop+mobile, product, dashboard, products, add-product, storefront admin, admin 390) — all correct. F12 sweep: no secrets in bundles (SESSION_SECRET/ADMIN_HASH only in `.dev.vars`, git-ignored); `/api/auth/session` + my-orders return no `password_hash`.
+
+**Local state left for the client preview:** 32 products, 2 sample orders + 2 customers (so the dashboard looks alive), settings = shipping + categorySizes only, 0 test accounts. Admin password for this local preview: printed to the client in chat (not stored in the repo).
+
+**Known leftovers (documented, not fixed — need a content/product decision):** "Size Guide" link on the product page and footer social icons are still `href="#"` placeholders; footer column links point to existing pages as stand-ins; admin mega-menu intentionally omits men "Boots" (no Boots styles exist); storefront hero slide cap is 20; About-page demo stats carry the demo-store disclaimer on legal pages only.
+
+**Not done (needs client approval per charter §16):** push to GitHub and deploy to production Cloudflare Pages. The fixes are committed locally; deploy steps are in `docs/deployment.md`.
+
 ## 2026-12-08 (c) — Hero v3: head-cut fix (safe zones + contain) + women's & kids campaign slides
 
 **Task (client, Bangla + screenshot):** "উপরে মাথা কেটে যাচ্ছে। এইটা ঠিক করবে আর, স্লাইড হবে। আরো দুইটা ছবি এড করবে। মেয়ের ছবিও থাকতে হবে কারণ মেয়েদের জুতাও বিক্রি হয়" — fix the clipped head (screenshot: street slide on a ~360×640 phone), add 2 more slides, at least one woman (women's shoes sell).

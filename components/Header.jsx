@@ -21,6 +21,8 @@ const NAV_ITEMS = [
 ];
 
 const SUBCATS = {
+  /* men "Boots" is allowed server-side but no Boots styles exist in the catalog
+     yet — listing it here would link every visitor to a zero-result filter */
   men: ["Formal Shoes", "Casual Shoes", "Sports Shoes", "Sandals", "Loafers"],
   women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes"],
 };

@@ -124,8 +124,8 @@ export default function RegisterPage() {
                   className="mt-0.5 h-4 w-4 accent-red-700"
                 />
                 <span className="text-[13px] leading-snug text-neutral-600">
-                  I agree to the <Link href="#" className="font-semibold text-red-700 hover:underline">Terms &amp; Conditions</Link> and{" "}
-                  <Link href="#" className="font-semibold text-red-700 hover:underline">Privacy Policy</Link> of J.XSHOES.
+                  I agree to the <Link href="/terms" className="font-semibold text-red-700 hover:underline">Terms &amp; Conditions</Link> and{" "}
+                  <Link href="/privacy" className="font-semibold text-red-700 hover:underline">Privacy Policy</Link> of J.XSHOES.
                 </span>
               </label>
               {errors.agree && <p className={errCls}>{errors.agree}</p>}

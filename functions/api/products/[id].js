@@ -48,6 +48,18 @@ function imageKeys(row) {
   return [...keys];
 }
 
+/* keys are content-hash deduped across uploads — a file may also be referenced by
+   other products. Build the set of keys still in use AFTER this row is gone so
+   deletion never breaks another product's images. */
+async function keysStillInUse(env, deletedId) {
+  const rest = await env.DB.prepare("SELECT images, variants FROM products WHERE id != ?").bind(deletedId).all();
+  const used = new Set();
+  for (const r of rest.results || []) {
+    for (const key of imageKeys(r)) used.add(key);
+  }
+  return used;
+}
+
 export async function onRequestDelete({ request, env, params }) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
@@ -57,10 +69,13 @@ export async function onRequestDelete({ request, env, params }) {
   const row = await env.DB.prepare("SELECT slug, name, images, variants FROM products WHERE id = ?").bind(id).first();
   if (!row) return err("Product not found", 404);
   const res = await env.DB.prepare("DELETE FROM products WHERE id = ?").bind(id).run();
-  /* best-effort R2 cleanup so deleted products don't leave orphan images (audit M8) */
+  /* best-effort R2 cleanup so deleted products don't leave orphan images (audit M8);
+     skip keys that other products still reference (uploads are content-deduped) */
   let cleaned = 0;
   if (env.IMAGES) {
+    const inUse = await keysStillInUse(env, id);
     for (const key of imageKeys(row)) {
+      if (inUse.has(key)) continue;
       try { await env.IMAGES.delete(key); cleaned++; } catch { /* non-fatal */ }
     }
   }

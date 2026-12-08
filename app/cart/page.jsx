@@ -1,16 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { tk } from "@/lib/format";
 import { IconTrash, IconArrowRight } from "@/components/Icons";
 
 export default function CartPage() {
   const { cart, setQty, removeFromCart, subtotal, ready } = useCart();
-  const FREE_LIMIT = 2000;
-  const shipping = subtotal >= FREE_LIMIT || cart.length === 0 ? 0 : 80;
+  /* delivery estimate comes from the admin-configured shipping rules (/api/config),
+     same source the server charges at checkout — no hardcoded 80/2000 estimate */
+  const [shipCfg, setShipCfg] = useState(null);
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.ok && d.shipping) setShipCfg(d.shipping); })
+      .catch(() => { /* keep fallback below */ });
+  }, []);
+  const freeOver = shipCfg?.freeOver ?? 2000;
+  const dhakaRate = shipCfg?.dhaka ?? 80;
+  const shipping = subtotal >= freeOver || cart.length === 0 ? 0 : dhakaRate;
   const total = subtotal + shipping;
-  const progress = Math.min(100, (subtotal / FREE_LIMIT) * 100);
+  const progress = Math.min(100, (subtotal / freeOver) * 100);
 
   if (!ready) return null;
 
@@ -42,10 +53,10 @@ export default function CartPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         {/* items */}
         <div>
-          {subtotal < FREE_LIMIT && (
+          {subtotal < freeOver && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
               <p className="text-sm font-semibold text-amber-800">
-                Add {tk(FREE_LIMIT - subtotal)} more for FREE delivery inside Dhaka!
+                Add {tk(freeOver - subtotal)} more for FREE delivery inside Dhaka!
               </p>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-amber-200">
                 <div className="h-full rounded-full bg-amber-500 transition-all" style={{ width: `${progress}%` }} />

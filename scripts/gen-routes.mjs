@@ -5,8 +5,12 @@
  * Run before build: node scripts/gen-routes.mjs
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const src = readFileSync("/home/z/my-project/jxshoesbd/data/products.js", "utf8");
+/* repo-relative paths — works from any checkout (was hardcoded to one sandbox path) */
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = readFileSync(path.join(ROOT, "data/products.js"), "utf8");
 const slugs = [...src.matchAll(/slug:\s*"([a-z0-9-]+)"/g)].map((m) => m[1]);
 
 const routes = {
@@ -15,5 +19,5 @@ const routes = {
   exclude: [...new Set(slugs)].map((s) => `/product/${s}`),
 };
 
-writeFileSync("/home/z/my-project/jxshoesbd/public/_routes.json", JSON.stringify(routes, null, 2) + "\n");
+writeFileSync(path.join(ROOT, "public/_routes.json"), JSON.stringify(routes, null, 2) + "\n");
 console.log(`Wrote public/_routes.json — exclude ${routes.exclude.length} prerendered slugs`);

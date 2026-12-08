@@ -1,6 +1,5 @@
 // Demo product data — J.XSHOES (demo shoe store for client presentation)
 // Categories: men, women, boys, girls | Brands: fictional demo brand lines
-const CDN = "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt";
 
 export const BRANDS = [
   { slug: "urbanace", name: "UrbanAce", tagline: "Street-ready casuals" },
@@ -12,10 +11,10 @@ export const BRANDS = [
 ];
 
 export const CATEGORIES = [
-  { slug: "men", name: "Men", img: `${CDN}/26ff6bbdd7ee.jpg` },
-  { slug: "women", name: "Women", img: `${CDN}/5d8e04c30c0f.jpeg` },
-  { slug: "boys", name: "Boys", img: `${CDN}/a2f4badfce91.jpg` },
-  { slug: "girls", name: "Girls", img: `${CDN}/1b163e0aca7d.jpg` },
+  { slug: "men", name: "Men", img: `/img/products/c2d89fc1efdb2a11.png` },
+  { slug: "women", name: "Women", img: `/img/products/b6fda25f25ca226b.jpg` },
+  { slug: "boys", name: "Boys", img: `/img/products/02a8129432d768ed.jpg` },
+  { slug: "girls", name: "Girls", img: `/img/products/0496aa931a83db8d.jpg` },
 ];
 
 let _id = 0;
@@ -32,7 +31,7 @@ export const PRODUCTS = [
     price: 3499, oldPrice: 3999,
     colors: [{ name: "Black", hex: "#171717" }, { name: "Brown", hex: "#6b3f23" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/2fe25b55eda7.png`, `${CDN}/23706ff387bc.jpg`],
+    images: ["/img/products/c2d89fc1efdb2a11.png", "/img/products/8182cb7fcd64252b.jpg"],
     badge: "best-seller",
     rating: 4.7, ratingCount: 212,
     description:
@@ -48,7 +47,7 @@ export const PRODUCTS = [
     price: 3199,
     colors: [{ name: "Black", hex: "#171717" }, { name: "Brown", hex: "#6b3f23" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/1d23cc129c62.jpeg`, `${CDN}/61a749e9b810.jpg`],
+    images: ["/img/products/88a8293ff00a1d9a.jpg", "/img/products/0f0c2a56aa9443d4.jpg"],
     rating: 4.5, ratingCount: 143,
     description:
       "A versatile Derby silhouette that dresses up or down. Soft leather lining and a flexible sole make it the easiest formal shoe to wear from morning meetings to evening dinners.",
@@ -63,7 +62,7 @@ export const PRODUCTS = [
     price: 4999,
     colors: [{ name: "Brown", hex: "#6b3f23" }],
     sizes: [7, 8, 9, 10, 11],
-    images: [`${CDN}/3a163697d4ea.jpg`],
+    images: ["/img/products/f083c70b95c73fa2.jpg"],
     badge: "new",
     rating: 4.8, ratingCount: 57,
     description:
@@ -79,7 +78,7 @@ export const PRODUCTS = [
     price: 1299, oldPrice: 1599,
     colors: [{ name: "Beige", hex: "#d9c8a9" }, { name: "Grey", hex: "#6b7280" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/26ff6bbdd7ee.jpg`, `${CDN}/6fd587de3e56.jpg`],
+    images: ["/img/products/2d749824440587d3.jpg", "/img/products/458aac2f9fb4fa10.jpg"],
     badge: "best-seller",
     rating: 4.6, ratingCount: 389,
     description:
@@ -95,7 +94,7 @@ export const PRODUCTS = [
     price: 1499,
     colors: [{ name: "Grey", hex: "#6b7280" }, { name: "Navy", hex: "#1e3a8a" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/cba761273f84.jpg`, `${CDN}/c939da900ad4.jpg`],
+    images: ["/img/products/db903bdf59b8712d.jpg", "/img/products/bf3f2e05b1ce2e3b.jpg"],
     badge: "new",
     rating: 4.4, ratingCount: 96,
     description:
@@ -111,7 +110,7 @@ export const PRODUCTS = [
     price: 1199,
     colors: [{ name: "Brown", hex: "#6b3f23" }, { name: "White", hex: "#f5f5f5" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/e28adc43a3c0.jpg`, `${CDN}/f5adaabdf491.jpg`],
+    images: ["/img/products/6b4ce8597ed4d28a.jpg", "/img/products/9e66fc700ba2fb89.jpg"],
     rating: 4.3, ratingCount: 71,
     description:
       "Light, breathable and built for daily use. A budget-friendly sneaker that never looks budget.",
@@ -126,7 +125,7 @@ export const PRODUCTS = [
     price: 2999, oldPrice: 3499,
     colors: [{ name: "Blue", hex: "#1d4ed8" }, { name: "Beige", hex: "#d9c8a9" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/f82bad9b7d37.jpg`, `${CDN}/44f12f156bf9.webp`],
+    images: ["/img/products/820f6a437d4b71bb.jpg", "/img/products/af6baa508fe4a8a0.jpg"],
     badge: "best-seller",
     rating: 4.7, ratingCount: 264,
     description:
@@ -142,7 +141,7 @@ export const PRODUCTS = [
     price: 2499,
     colors: [{ name: "Grey", hex: "#6b7280" }, { name: "White", hex: "#f5f5f5" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/550923f5d3ac.png`, `${CDN}/5fd033e4f246.jpg`],
+    images: ["/img/products/a12c1793a6b601a8.png", "/img/products/de5294e7feb10b8d.jpg"],
     rating: 4.4, ratingCount: 118,
     description:
       "Aggressive outsole grip for uneven roads and light trails. Reinforced toe cap and a lockdown fit for quick direction changes.",
@@ -157,7 +156,7 @@ export const PRODUCTS = [
     price: 2199,
     colors: [{ name: "White/Blue", hex: "#2563eb" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/e62e0a7b0c44.jpg`, `${CDN}/aa5bdfa05326.png`],
+    images: ["/img/products/f20de4619270d7e1.jpg", "/img/products/f0300fecfb3aa336.jpg"],
     badge: "new",
     rating: 4.5, ratingCount: 83,
     description:
@@ -173,7 +172,7 @@ export const PRODUCTS = [
     price: 1599,
     colors: [{ name: "Brown", hex: "#8b5e3c" }, { name: "Black", hex: "#171717" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/dec6763fd479.jpg`, `${CDN}/eace8e1351e5.jpg`],
+    images: ["/img/products/ae85d642455ce798.jpg", "/img/products/7fce34fe1bd31c74.jpg"],
     rating: 4.5, ratingCount: 156,
     description:
       "Soft-touch straps on a contoured footbed — the sandal your feet will thank you for. Ideal for hot BD summers.",
@@ -188,7 +187,7 @@ export const PRODUCTS = [
     price: 899, oldPrice: 1099,
     colors: [{ name: "Black", hex: "#171717" }, { name: "Blue", hex: "#1e3a8a" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/37752d263624.jpg`, `${CDN}/fb22a9ff0fa3.jpg`],
+    images: ["/img/products/53d432dc5114e2e0.jpg", "/img/products/bb82673dc7578e33.jpg"],
     rating: 4.1, ratingCount: 205,
     description:
       "Simple, light and durable — the everyday chappal upgraded with a cushioned sole and non-slip grip.",
@@ -203,7 +202,7 @@ export const PRODUCTS = [
     price: 2999,
     colors: [{ name: "Brown", hex: "#6b3f23" }, { name: "Black", hex: "#171717" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/d64e424915c0.jpg`, `${CDN}/0bd37fc73c40.jpg`],
+    images: ["/img/products/4ff3d4eaff309930.jpg", "/img/products/ec87114d7407203f.jpg"],
     badge: "new",
     rating: 4.6, ratingCount: 49,
     description:
@@ -219,7 +218,7 @@ export const PRODUCTS = [
     price: 1799,
     colors: [{ name: "Brown", hex: "#6b3f23" }, { name: "Tan", hex: "#c08552" }],
     sizes: [6, 7, 8, 9, 10, 11],
-    images: [`${CDN}/ae8187bb96ad.png`, `${CDN}/e0e0db295ab6.jpg`],
+    images: ["/img/products/fbb59fd162fc469d.png", "/img/products/5f922e59da256947.jpg"],
     rating: 4.2, ratingCount: 88,
     description:
       "Soft leather slip-on loafer with a padded footbed — office-friendly comfort with weekend style.",
@@ -236,7 +235,7 @@ export const PRODUCTS = [
     price: 2499,
     colors: [{ name: "Red", hex: "#c8102e" }, { name: "Black", hex: "#171717" }, { name: "Nude", hex: "#e3c9b0" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/5d8e04c30c0f.jpeg`, `${CDN}/a3386be8b054.jpg`],
+    images: ["/img/products/b6fda25f25ca226b.jpg", "/img/products/0ba6a79652852aab.jpg"],
     badge: "best-seller",
     rating: 4.6, ratingCount: 187,
     description:
@@ -252,7 +251,7 @@ export const PRODUCTS = [
     price: 2999, oldPrice: 3599,
     colors: [{ name: "White", hex: "#f5f5f5" }, { name: "Silver", hex: "#c0c0c0" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/01d48a70b40e.jpg`, `${CDN}/dacdbc9b2185.png`],
+    images: ["/img/products/cb6bd58f710fc5db.jpg", "/img/products/482037920c3493d0.png"],
     rating: 4.5, ratingCount: 92,
     description:
       "Elegant stiletto for weddings, parties and celebrations. Satin finish with a delicate ankle strap.",
@@ -267,7 +266,7 @@ export const PRODUCTS = [
     price: 2199,
     colors: [{ name: "Green", hex: "#4d7c0f" }, { name: "White", hex: "#f5f5f5" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/62699332a4ca.jpg`, `${CDN}/faf175073a7a.jpg`],
+    images: ["/img/products/7515a6f424686a12.jpg", "/img/products/404ef3f99d299c13.jpg"],
     badge: "new",
     rating: 4.4, ratingCount: 61,
     description:
@@ -283,7 +282,7 @@ export const PRODUCTS = [
     price: 1499,
     colors: [{ name: "Tan", hex: "#c08552" }, { name: "Brown", hex: "#8b5e3c" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/629a6bca5ae7.jpg`, `${CDN}/0f0ac78b0555.jpg`],
+    images: ["/img/products/7dcc09d0e71b132d.jpg", "/img/products/5899f80ab87f3a09.jpg"],
     badge: "best-seller",
     rating: 4.6, ratingCount: 231,
     description:
@@ -299,7 +298,7 @@ export const PRODUCTS = [
     price: 1799, oldPrice: 2199,
     colors: [{ name: "Orange", hex: "#ea580c" }, { name: "Black", hex: "#171717" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/d3f99f9b6fb1.jpg`, `${CDN}/cf9f04238e4f.jpg`],
+    images: ["/img/products/0d890feae4c3c197.jpg", "/img/products/e89a83bb69aa8e80.jpg"],
     rating: 4.3, ratingCount: 77,
     description:
       "Light, flexible flip-flop for beach days and casual errands. Water-resistant and easy to clean.",
@@ -314,7 +313,7 @@ export const PRODUCTS = [
     price: 2099,
     colors: [{ name: "Mustard", hex: "#eab308" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/c928f679b5e4.jpg`],
+    images: ["/img/products/78d8bb6dd85ddc49.jpg"],
     rating: 4.2, ratingCount: 54,
     description:
       "Wide-strap slide sandal with a moulded footbed — slip it on and go. Boho charm with genuine walking comfort.",
@@ -329,7 +328,7 @@ export const PRODUCTS = [
     price: 1899,
     colors: [{ name: "White", hex: "#f5f5f5" }, { name: "Red", hex: "#c8102e" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/624e965d0b49.jpg`, `${CDN}/2b77424f560d.jpg`],
+    images: ["/img/products/a19306bb4790a622.jpg", "/img/products/b28dba7629f384b1.jpg"],
     badge: "new",
     rating: 4.5, ratingCount: 69,
     description:
@@ -345,7 +344,7 @@ export const PRODUCTS = [
     price: 1599,
     colors: [{ name: "Black", hex: "#171717" }, { name: "Cream", hex: "#f3ead7" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/8081a3bb4f1c.webp`, `${CDN}/f362683d7e3c.jpg`],
+    images: ["/img/products/c5da3d35119b4990.jpg", "/img/products/65d31c404cff82d7.jpg"],
     rating: 4.3, ratingCount: 45,
     description:
       "Breathe-easy knit slip-on in soft tones. Feels like a slipper, looks put-together.",
@@ -360,7 +359,7 @@ export const PRODUCTS = [
     price: 2299, oldPrice: 2799,
     colors: [{ name: "Red/Pink", hex: "#ec4899" }, { name: "White", hex: "#f5f5f5" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/2e3498256018.png`, `${CDN}/028824fc66eb.png`],
+    images: ["/img/products/be7e6041c95f34ad.jpg", "/img/products/3c0bc8fb22b474e5.jpg"],
     rating: 4.6, ratingCount: 134,
     description:
       "Women's-specific fit with responsive cushioning for running and daily workouts. Light, bouncy, breathable.",
@@ -375,7 +374,7 @@ export const PRODUCTS = [
     price: 1999,
     colors: [{ name: "Black", hex: "#171717" }, { name: "Olive", hex: "#556b2f" }],
     sizes: [3, 4, 5, 6, 7, 8],
-    images: [`${CDN}/0f18257a3318.png`, `${CDN}/ef83a11ed450.jpg`],
+    images: ["/img/products/7e433cd779ef8d29.jpg", "/img/products/507e6f5b6e8b4892.jpg"],
     rating: 4.4, ratingCount: 58,
     description:
       "Flat, stable base for gym training and yoga, with flex grooves that move naturally with your foot.",
@@ -392,7 +391,7 @@ export const PRODUCTS = [
     price: 1299,
     colors: [{ name: "Blue/Orange", hex: "#ea580c" }, { name: "Grey", hex: "#6b7280" }],
     sizes: [1, 2, 3, 4, 5],
-    images: [`${CDN}/a2f4badfce91.jpg`, `${CDN}/e6146e828e78.jpg`],
+    images: ["/img/products/02a8129432d768ed.jpg", "/img/products/44ee530bcb972ad8.jpg"],
     badge: "best-seller",
     rating: 4.7, ratingCount: 148,
     description:
@@ -408,7 +407,7 @@ export const PRODUCTS = [
     price: 999, oldPrice: 1299,
     colors: [{ name: "Multi", hex: "#3b82f6" }, { name: "White", hex: "#f5f5f5" }],
     sizes: [1, 2, 3, 4, 5],
-    images: [`${CDN}/1c1849a0811b.png`],
+    images: ["/img/products/cf14d6141776ab15.jpg"],
     rating: 4.4, ratingCount: 87,
     description:
       "Smart-casual shoe for school events and family outings. Soft, light and easy to slip on.",
@@ -423,7 +422,7 @@ export const PRODUCTS = [
     price: 1499,
     colors: [{ name: "Purple", hex: "#7c3aed" }],
     sizes: [1, 2, 3, 4, 5],
-    images: [`${CDN}/21d21b8c0844.jpg`, `${CDN}/d0e64592e2e7.png`],
+    images: ["/img/products/3f3bb7fbfeed7587.jpg", "/img/products/99699386d446e49d.jpg"],
     badge: "new",
     rating: 4.5, ratingCount: 39,
     description:
@@ -439,7 +438,7 @@ export const PRODUCTS = [
     price: 1349,
     colors: [{ name: "White", hex: "#f5f5f5" }],
     sizes: [9, 10, 11, 12, 13],
-    images: [`${CDN}/a9c1ddde0c6a.jpg`],
+    images: ["/img/products/d48298c6a9d8a125.jpg"],
     rating: 4.3, ratingCount: 66,
     description:
       "Bright, bouncy and ready for action. Lightweight active shoe with a secure fit for little movers.",
@@ -456,7 +455,7 @@ export const PRODUCTS = [
     price: 1199,
     colors: [{ name: "Pink", hex: "#f9a8d4" }, { name: "Silver", hex: "#c0c0c0" }],
     sizes: [9, 10, 11, 12, 13],
-    images: [`${CDN}/1b163e0aca7d.jpg`, `${CDN}/9553fa0130cb.jpg`],
+    images: ["/img/products/0496aa931a83db8d.jpg", "/img/products/d9e9147af26ebb48.jpg"],
     badge: "best-seller",
     rating: 4.6, ratingCount: 112,
     description:
@@ -472,7 +471,7 @@ export const PRODUCTS = [
     price: 899,
     colors: [{ name: "Pink", hex: "#f9a8d4" }, { name: "Gold", hex: "#c9a227" }],
     sizes: [9, 10, 11, 12, 13],
-    images: [`${CDN}/da42316e1191.jpg`, `${CDN}/4ea5bc2a8704.jpg`],
+    images: ["/img/products/374339047cc90e49.jpg", "/img/products/30c57928924c9bf1.jpg"],
     rating: 4.4, ratingCount: 73,
     description:
       "Sweet, comfy daily sandal with adjustable straps — from school days to play dates.",
@@ -487,7 +486,7 @@ export const PRODUCTS = [
     price: 1199,
     colors: [{ name: "Black", hex: "#171717" }],
     sizes: [1, 2, 3, 4, 5],
-    images: [`${CDN}/532e3194ee23.jpg`, `${CDN}/9f3406d919c4.jpg`],
+    images: ["/img/products/5218343d67bbd51f.jpg", "/img/products/f153e90093276f60.jpg"],
     badge: "best-seller",
     rating: 4.7, ratingCount: 267,
     description:
@@ -503,7 +502,7 @@ export const PRODUCTS = [
     price: 1099,
     colors: [{ name: "Black", hex: "#171717" }],
     sizes: [9, 10, 11, 12, 13],
-    images: [`${CDN}/67ea6985dbde.jpg`],
+    images: ["/img/products/e652c12a2db99233.jpg"],
     rating: 4.5, ratingCount: 154,
     description:
       "Junior school shoe with an easy self-fastening strap — little ones can put it on by themselves. Same trusted RegalStep build, easier mornings.",
@@ -518,7 +517,7 @@ export const PRODUCTS = [
     price: 999, oldPrice: 1199,
     colors: [{ name: "Pink", hex: "#f9a8d4" }],
     sizes: [9, 10, 11, 12, 13],
-    images: [`${CDN}/539c13c5a8d9.jpg`],
+    images: ["/img/products/841e8ed47f3e4ad7.jpg"],
     rating: 4.2, ratingCount: 41,
     description:
       "Colourful play sneaker with easy straps and a bouncy sole — for kids who never stop moving.",

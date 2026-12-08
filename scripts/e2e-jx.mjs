@@ -1,0 +1,634 @@
+/*
+ * e2e-jx.mjs — full functional audit of J.XSHOES running under `wrangler pages dev`
+ * (static export + Pages Functions + local D1 + local R2).
+ * Covers: storefront journeys, customer accounts, and EVERY admin panel section.
+ * Run: NODE_PATH=$(npm root -g) LOCAL_ADMIN_PW=... node e2e-jx.mjs
+ */
+import fs from "node:fs";
+import { execSync } from "node:child_process";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const BASE = "http://localhost:3000";
+const PW_ADMIN = process.env.LOCAL_ADMIN_PW;
+const SHOTS = "/tmp/e2e-shots";
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const FONT_BLOCK = (ctx) => ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+
+let pass = 0, fail = 0;
+const failures = [];
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  PASS  ${name}`); }
+  else { fail++; failures.push(name); console.log(`  FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* unique PNG bytes via canvas (real image for magic-byte checks, never deduped) */
+async function uniquePng(page, label) {
+  const dataUrl = await page.evaluate((text) => {
+    const c = document.createElement("canvas");
+    c.width = 320; c.height = 320;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ec1e24"; g.fillRect(0, 0, 320, 320);
+    g.fillStyle = "#fff"; g.font = "bold 40px sans-serif"; g.fillText(text, 20, 160);
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgb(${Math.random()*255|0},${Math.random()*255|0},${Math.random()*255|0})`; g.fillRect(Math.random()*300|0, Math.random()*300|0, 6, 6); }
+    return c.toDataURL("image/png");
+  }, label);
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
+const browser = await chromium.launch();
+const errors = [];
+
+/* ──────────────────────────── STOREFRONT ──────────────────────────── */
+console.log("\n■ STOREFRONT");
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  FONT_BLOCK(ctx);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push("storefront pageerror: " + e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push("storefront console: " + m.text()); });
+
+  // s1 home
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(2500);
+  const slides = await page.locator('[aria-roledescription="slide"]').count();
+  check("s1 home loads with 11 hero slides", slides === 11, `got ${slides}`);
+  const live = await page.evaluate(async () => (await (await fetch("/api/products")).json()).live);
+  check("s1 catalog live:true (D1)", live === true);
+  const brokenImgs = await page.evaluate(() => [...document.querySelectorAll("img")].filter((i) => i.complete && i.naturalWidth === 0 && i.src.startsWith(location.origin)).length);
+  check("s1 no broken local images on home", brokenImgs === 0, `${brokenImgs} broken`);
+  const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, 0));
+  check("s1 no horizontal overflow 1280", overflow === 0, `${overflow}px`);
+  await page.screenshot({ path: SHOTS + "/home-1280.png" });
+
+  // s2 search dialog
+  await page.keyboard.press("/");
+  await page.waitForTimeout(300);
+  await page.keyboard.type("sneaker");
+  await page.waitForTimeout(400);
+  const results = await page.locator('[role="dialog"] ul li').count();
+  check("s2 search dialog live results", results > 0, `${results}`);
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/search?q=sneaker");
+  await page.waitForTimeout(1200);
+  const searchCount = await page.locator("main .grid a, main div.grid a").count();
+  check("s2 search results page renders", searchCount > 0, `${searchCount}`);
+
+  // s3 mega menu
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.hover("nav a:has-text('Men')");
+  await page.waitForTimeout(400);
+  const megaVisible = await page.locator("text=Formal Shoes").first().isVisible();
+  check("s3 mega menu opens on hover", megaVisible);
+  await page.locator('[role="dialog"], a:has-text("Formal Shoes")').first().click();
+  await page.waitForTimeout(800);
+
+  // s4 shop filters
+  await page.goto(BASE + "/shop", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(1200);
+  const total0 = await page.locator("main .grid > div").count();
+  check("s4 /shop renders catalog", total0 >= 30, `${total0}`);
+  await page.locator("label:has-text('RegalStep') input").check();
+  await page.waitForTimeout(500);
+  const regal = await page.locator("main .grid > div").count();
+  check("s4 brand filter narrows (RegalStep)", regal > 0 && regal < total0, `${regal}`);
+  await page.locator("label:has-text('On Sale Only') input").check();
+  await page.waitForTimeout(400);
+  const sale = await page.locator("main .grid > div").count();
+  check("s4 sale filter stacks (regal ∩ sale)", sale > 0 && sale < regal, `got ${sale}`);
+  const expectedSale = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.filter((p) => p.oldPrice).length);
+  await page.goto(BASE + "/shop?sale=1", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(1000);
+  check("s4 /shop?sale=1 shows only discounted", (await page.locator("main .grid > div").count()) === expectedSale);
+
+  // s5 product page + add to cart
+  await page.goto(BASE + "/product/regalstep-oxford-formal-shoe", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(1000);
+  check("s5 static product page renders", await page.locator("h1:has-text('RegalStep Oxford')").isVisible());
+  const sizeBtn = page.locator("button", { hasText: /^9$/ }).first();
+  await sizeBtn.click();
+  await page.locator("button:has-text('Add to Bag')").click();
+  await page.waitForTimeout(400);
+  const cartCount = await page.locator("a[aria-label='Cart'] span").textContent().catch(() => "0");
+  check("s5 add to bag → cart badge 1", cartCount.trim() === "1", cartCount);
+  await page.screenshot({ path: SHOTS + "/product-1280.png" });
+
+  // s6 cart
+  await page.goto(BASE + "/cart", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(800);
+  check("s6 cart shows product", await page.locator("text=RegalStep Oxford").first().isVisible());
+  const sub1 = await page.locator("dd:has-text('Tk')").first().textContent();
+  check("s6 subtotal Tk 3,499", sub1.includes("3,499"), sub1);
+  await page.locator("button:has-text('+')").first().click();
+  await page.waitForTimeout(500);
+  const summary = await page.locator("aside.h-fit").textContent();
+  check("s6 qty+ → subtotal 6,998", summary.includes("6,998"));
+  check("s6 free delivery applied over 2,000", summary.includes("FREE"));
+
+  // s7 checkout — REAL order through the API
+  await page.goto(BASE + "/checkout", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(800);
+  await page.locator("input[placeholder='e.g. Rahim Ahmed']").fill("Rahim Ahmed");
+  await page.locator("input[placeholder='01XXXXXXXXX']").fill("01712345678");
+  await page.locator("textarea").fill("House 12, Road 5, Dhanmondi");
+  await page.locator("button:has-text('Place Order')").click();
+  await page.waitForSelector("h1:has-text('Order Placed')", { timeout: 15000 });
+  const orderNo = (await page.getByText(/JX-\d+-[A-Z0-9]+/).first().textContent()).match(/JX-\d+-[A-Z0-9]+/)?.[0];
+  check("s7 real order placed via API", !!orderNo, orderNo || "");
+  await page.screenshot({ path: SHOTS + "/checkout-done.png" });
+  globalThis.order1 = orderNo;
+
+  // s10 404 (last in this context: a deliberate 404 navigation logs a console 404,
+  // so clear the error buffer after it)
+  const r404 = await page.goto(BASE + "/definitely-not-a-page", { waitUntil: "domcontentloaded", timeout: 60000 });
+  check("s10 unknown route → 404 page", r404.status() === 404 && await page.locator("text=Page Not Found").isVisible());
+  errors.length = 0;
+
+  // s11 sitemap
+  const sm = await page.evaluate(async () => (await (await fetch("/sitemap.xml")).text()));
+  check("s11 sitemap lists product URLs", (sm.match(/\/product\//g) || []).length >= 32, `${(sm.match(/\/product\//g) || []).length}`);
+
+  // s13 console errors on storefront (clean routes only)
+  check("s13 no console/page errors on storefront", errors.length === 0, errors.slice(0, 2).join(" | "));
+
+  // ── mobile pass 390 ──
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  FONT_BLOCK(mctx);
+  const mp = await mctx.newPage();
+  mp.on("pageerror", (e) => errors.push("mobile pageerror: " + e.message));
+  for (const route of ["/", "/shop", "/product/regalstep-oxford-formal-shoe", "/cart", "/admin"]) {
+    await mp.goto(BASE + route, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await mp.waitForTimeout(1500);
+    const ov = await mp.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, 0));
+    check(`m-resp no overflow 390 ${route}`, ov === 0, `${ov}px`);
+  }
+  await mp.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await mp.waitForTimeout(2000);
+  await mp.screenshot({ path: SHOTS + "/home-390.png" });
+  await mctx.close();
+
+  // ── customer account journey (s8) ──
+  const actx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  FONT_BLOCK(actx);
+  const ap = await actx.newPage();
+  ap.on("pageerror", (e) => errors.push("account pageerror: " + e.message));
+  await ap.goto(BASE + "/register", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await ap.locator("input[placeholder='e.g. Rahim Ahmed']").fill("Nusrat Jahan");
+  await ap.locator("input[placeholder='you@example.com']").fill("nusrat@example.com");
+  await ap.locator("input[placeholder='01XXXXXXXXX']").fill("01912345678");
+  const pwds = ap.locator("input[type='password']");
+  await pwds.nth(0).fill("secret6");
+  await pwds.nth(1).fill("secret6");
+  await ap.locator("input[type='checkbox']").check();
+  await ap.locator("button:has-text('Create My Account')").click();
+  await ap.waitForURL("**/account", { timeout: 10000 });
+  await ap.waitForTimeout(800);
+  check("s8 register → real session dashboard", await ap.locator("h1:has-text('Hello, Nusrat')").isVisible());
+  const sess = await ap.evaluate(async () => (await (await fetch("/api/auth/session")).json()));
+  check("s8 session endpoint returns user, no hash", sess.user?.email === "nusrat@example.com" && !JSON.stringify(sess).includes("password_hash"));
+
+  // logged-in order
+  await ap.goto(BASE + "/product/velora-classic-pump-heel", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await ap.waitForTimeout(800);
+  await ap.locator("button", { hasText: /^5$/ }).first().click();
+  await ap.locator("button:has-text('Buy Now')").click();
+  await ap.waitForURL("**/checkout");
+  await ap.waitForTimeout(600);
+  const addr = ap.locator("input[placeholder='e.g. Rahim Ahmed']");
+  check("s8 checkout prefilled from profile", (await addr.inputValue()) === "Nusrat Jahan");
+  await ap.locator("textarea").fill("Flat B2, Road 3, Uttara");
+  await ap.locator("button:has-text('Place Order')").click();
+  await ap.waitForSelector("h1:has-text('Order Placed')", { timeout: 15000 });
+  globalThis.order2 = (await ap.locator("text=JX-").first().textContent()).match(/JX-\d+-[A-Z0-9]+/)?.[0];
+  check("s8 logged-in order placed", !!globalThis.order2);
+
+  // my-orders reflects it
+  await ap.goto(BASE + "/account", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await ap.waitForTimeout(1200);
+  check("s8 dashboard lists order", await ap.locator(`text=${globalThis.order2}`).first().isVisible());
+
+  // profile + password change
+  await ap.goto(BASE + "/account/profile", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await ap.locator("select").nth(1).selectOption("Sylhet");
+  await ap.locator("button:has-text('Save Changes')").click();
+  await ap.waitForTimeout(800);
+  check("s8 profile save → success", await ap.locator("text=Profile updated successfully").isVisible());
+  const pwSection = ap.locator("section:has-text('Change Password')");
+  await pwSection.locator("input").nth(0).fill("secret6");
+  await pwSection.locator("input").nth(1).fill("secret7x");
+  await pwSection.locator("input").nth(2).fill("secret7x");
+  await pwSection.locator("button:has-text('Update Password')").click();
+  await ap.waitForTimeout(800);
+  check("s8 password change ok", await ap.locator("text=Password changed successfully").isVisible());
+  await ap.locator("button:has-text('Sign Out')").click();
+  await ap.waitForTimeout(800);
+  await ap.goto(BASE + "/login", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await sleep(1200); /* let React hydrate before submitting */
+  await ap.locator("input[type='email']").fill("nusrat@example.com");
+  await ap.locator("input[type='password']").fill("secret6");
+  await ap.locator("button:has-text('Sign In')").click();
+  await sleep(1500);
+  check("s8 old password rejected after change", await ap.locator("text=Incorrect email or password").isVisible());
+  await ap.locator("input[type='password']").fill("secret7x");
+  await ap.locator("button:has-text('Sign In')").click();
+  await ap.waitForURL("**/account", { timeout: 15000 });
+  check("s8 new password accepted", true);
+  await actx.close();
+
+  // s9 wishlist
+  {
+    const wctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  FONT_BLOCK(wctx);
+    const wp = await wctx.newPage();
+    await wp.goto(BASE + "/shop", { waitUntil: "domcontentloaded", timeout: 60000 });
+    await wp.waitForTimeout(1200);
+    await wp.locator("button[aria-label='Add to wishlist']").first().click();
+    await wp.goto(BASE + "/wishlist", { waitUntil: "domcontentloaded", timeout: 60000 });
+    await wp.waitForTimeout(800);
+    check("s9 wishlist persists + renders", await wp.locator("h1:has-text('My Wishlist (1 items)')").isVisible());
+    await wctx.close();
+  }
+  await ctx.close();
+}
+
+/* ──────────────────────────── ADMIN PANEL ──────────────────────────── */
+console.log("\n■ ADMIN PANEL");
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  FONT_BLOCK(ctx);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push("admin pageerror: " + e.message));
+
+  // a1 login
+  await page.goto(BASE + "/admin", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(800);
+  check("a1 login gate shown", await page.locator("text=Admin Panel").isVisible());
+  await page.locator("#admin-pw").fill("wrong-pass-1");
+  await page.locator("button:has-text('Sign In')").click();
+  await page.waitForTimeout(600);
+  check("a1 wrong password rejected", await page.locator("text=Incorrect password").isVisible());
+  await page.locator("#admin-pw").fill(PW_ADMIN);
+  await page.locator("button:has-text('Sign In')").click();
+  await page.waitForSelector("text=Dashboard", { timeout: 10000 });
+  await page.waitForTimeout(1200);
+  check("a1 login → dashboard", await page.locator("h2:has-text('Dashboard')").isVisible());
+  await page.screenshot({ path: SHOTS + "/admin-dashboard.png" });
+
+  // a2 dashboard
+  const dashText = await page.locator("main").textContent();
+  check("a2 active products ≥ 32", /32/.test(await page.locator("main div.grid > div").first().textContent()));
+  check("a2 revenue + orders present", dashText.includes("Revenue") && dashText.includes("Tk"));
+  const bars = await page.locator("div.flex.h-36 > div").count();
+  check("a2 7-day chart zero-filled bars", bars === 7, `${bars}`);
+  check("a2 recent orders table has rows", (await page.locator("table tbody tr").count()) > 0);
+
+  // a3 products list + filters + toggle
+  await page.locator("button:has-text('Products')").first().click();
+  await page.waitForTimeout(1200);
+  const rows0 = await page.locator("table tbody tr").count();
+  check("a3 products table (all incl. hidden)", rows0 >= 32, `${rows0}`);
+  await page.screenshot({ path: SHOTS + "/admin-products.png" });
+  await page.locator("input[placeholder='Search products…']").fill("Velora Stiletto");
+  await page.waitForTimeout(400);
+  const rowsQ = await page.locator("table tbody tr").count();
+  check("a3 search filters products", rowsQ === 1, `${rowsQ}`);
+  await page.locator("input[placeholder='Search products…']").fill("");
+  await page.waitForTimeout(300);
+  // toggle Live→Hidden on first row, verify storefront no longer lists it
+  const firstSlug = await page.locator("table tbody tr").first().locator("td").nth(0).textContent();
+  const slugMatch = firstSlug.match(/([a-z0-9-]+)$/)?.[0];
+  await page.locator("table tbody tr").first().locator("button:has-text('Live')").click();
+  await page.waitForTimeout(1000);
+  const pub = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
+  check("a3 toggle Live→Hidden removes from storefront", !pub.includes(slugMatch), slugMatch);
+  await page.locator("table tbody tr").first().locator("button:has-text('Hidden')").click();
+  await page.waitForTimeout(1000);
+  const pub2 = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
+  check("a3 toggle back restores product", pub2.includes(slugMatch));
+
+  // a4 edit product price
+  await page.locator("input[placeholder='Search products…']").fill("RegalStep Oxford");
+  await page.waitForTimeout(400);
+  await page.locator("table tbody tr").first().locator("button:has-text('Edit')").click();
+  await page.waitForTimeout(600);
+  const priceInput = page.locator("label:has-text('Price (Tk) *') input");
+  await priceInput.fill("3599");
+  await page.locator("button:has-text('Save changes')").click();
+  await page.waitForTimeout(1200);
+  const pubPrice = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.find((p) => p.slug === "regalstep-oxford-formal-shoe")?.price);
+  check("a4 edit price persists to storefront", pubPrice === 3599, `${pubPrice}`);
+  // restore
+  await page.locator("table tbody tr").first().locator("button:has-text('Edit')").click();
+  await page.waitForTimeout(500);
+  await page.locator("label:has-text('Price (Tk) *') input").fill("3499");
+  await page.locator("button:has-text('Save changes')").click();
+  await page.waitForTimeout(1000);
+
+  // a5 duplicate
+  await page.locator("input[placeholder='Search products…']").fill("RegalStep Oxford");
+  await page.waitForTimeout(400);
+  await page.locator("table tbody tr").first().locator("button:has-text('Duplicate')").click();
+  await page.waitForTimeout(1500);
+  await page.locator("input[placeholder='Search products…']").fill("(Copy)");
+  await page.waitForTimeout(400);
+  check("a5 duplicate created (hidden draft)", (await page.locator("table tbody tr").count()) === 1);
+  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+  await page.waitForTimeout(400);
+  await page.locator('div[role="dialog"] button:has-text("Delete")').click(); // confirm dialog
+  await page.waitForTimeout(1200);
+  check("a5 duplicate deleted", (await page.locator("td:has-text('(Copy)')").count()) === 0);
+
+  // a6 Add Product (full journey with upload)
+  await page.locator("button:has-text('Add Product')").first().click();
+  await page.waitForTimeout(1000);
+  await page.locator("input[placeholder='e.g. RegalStep Oxford Formal Shoe']").fill("Audit Test Runner Sneaker");
+  await page.locator("button:has-text('Men')").first().click();
+  await page.locator("label:has-text('Price (Tk) *') input").fill("2450");
+  await page.locator("label:has-text('Old price (Tk)') input").fill("2999");
+  await page.locator("button", { hasText: /^9$/ }).first().click();
+  await page.locator("button", { hasText: /^10$/ }).first().click();
+  const png = await uniquePng(page, "AUDIT-TEST");
+  const fileInput = page.locator("input[type='file']").first();
+  await fileInput.setInputFiles({ name: "audit-cover.png", mimeType: "image/png", buffer: png });
+  await page.waitForTimeout(2000);
+  check("a6 upload lands in editor (COVER badge)", await page.locator("span:has-text('COVER')").first().isVisible());
+  await page.screenshot({ path: SHOTS + "/admin-new-product.png" });
+  await page.locator("button:has-text('Publish product')").click();
+  await page.waitForSelector("text=is live on the storefront", { timeout: 15000 });
+  check("a6 publish → success banner", await page.locator("text=is live on the storefront").isVisible());
+  const newSlug = "audit-test-runner-sneaker";
+  // storefront sees it; D1-only slug redirect works
+  const pub3 = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
+  check("a6 new product live in catalog", pub3.includes(newSlug));
+  const redirect = await page.request.get(`${BASE}/product/${newSlug}`, { maxRedirects: 0 });
+  check("a6 /product/<new-slug> → 302 to query page", redirect.status() === 302 && (redirect.headers().location || "").includes("/product?slug="), `${redirect.status()}`);
+  const qPage = await ctx.newPage();
+  await qPage.goto(`${BASE}/product?slug=${newSlug}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await qPage.waitForTimeout(1200);
+  check("a6 D1-only product renders on query page", await qPage.locator("h1:has-text('Audit Test Runner')").isVisible());
+  // gallery image served from local R2
+  const imgOk = await qPage.evaluate(() => { const i = document.querySelector("img"); return i && i.complete && i.naturalWidth > 0; });
+  check("a6 uploaded image served from R2", !!imgOk);
+  await qPage.close();
+
+  // a6b: delete the audit product via UI → storefront gone + its unique R2 image removed
+  await page.locator("button:has-text('Products')").first().click();
+  await page.waitForTimeout(1000);
+  await page.locator("input[placeholder='Search products…']").fill("Audit Test Runner");
+  await page.waitForTimeout(400);
+  const auditImgKey = await page.evaluate(async (slug) => {
+    const d = await (await fetch("/api/products?all=1")).json();
+    const p = d.products.find((x) => x.slug === slug);
+    return p ? (p.variants?.[0]?.images?.[0] || "").replace("/api/img/", "") : null;
+  }, newSlug);
+  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+  await page.waitForTimeout(300);
+  await page.locator('div[role="dialog"] button:has-text("Delete")').click();
+  await page.waitForTimeout(1200);
+  check("a6b audit product deleted from list", (await page.locator("td:has-text('Audit Test Runner')").count()) === 0);
+  const pub4 = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
+  check("a6b audit product gone from storefront", !pub4.includes(newSlug));
+  const imgAfter = await page.evaluate(async (key) => (await fetch(`/api/img/${key}`)).status, auditImgKey);
+  check("a6b product image removed from R2 (404)", imgAfter === 404, `${imgAfter} for ${auditImgKey}`);
+
+  // a8 orders
+  await page.locator("button:has-text('Orders')").first().click();
+  await page.waitForTimeout(1200);
+  const orderRows = await page.locator("table tbody tr").count();
+  check("a8 orders list shows placed orders", orderRows >= 2, `${orderRows}`);
+  check("a8 both real orders present", await page.locator(`text=${globalThis.order1}`).first().isVisible() && await page.locator(`text=${globalThis.order2}`).first().isVisible());
+  // status lifecycle on order1: pending → confirmed → shipped → delivered
+  const row1 = page.locator("tr", { hasText: globalThis.order1 });
+  await row1.locator("button:has-text('View')").click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: SHOTS + "/admin-order-drawer.png" });
+  for (const [btn, label] of [["Confirm order", "confirmed"], ["Mark shipped", "shipped"], ["Mark delivered", "delivered"]]) {
+    await page.locator(`button:has-text('${btn}')`).click();
+    await page.waitForTimeout(900);
+  }
+  check("a8 lifecycle pending→delivered", await page.locator("span:has-text('Delivered')").first().isVisible());
+  check("a8 final status has no further actions", await page.locator("text=This order is final").isVisible());
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+
+  // a8b: invalid transition via direct API (delivered is final)
+  const oid = await page.evaluate(async (no) => {
+    const d = await (await fetch("/api/orders")).json();
+    return d.orders.find((o) => o.order_no === no)?.id;
+  }, globalThis.order1);
+  const bad = await page.evaluate(async (id) => {
+    const r = await fetch(`/api/orders/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json", "X-Admin-CSRF": "1" }, body: JSON.stringify({ status: "pending" }) });
+    return r.status;
+  }, oid);
+  check("a8 server rejects invalid transition (409)", bad === 409, `${bad}`);
+
+  // throwaway order for delete + customer tests (via API)
+  const throwNo = await page.evaluate(async () => {
+    const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customer: { name: "Temp Buyer", phone: "01611111111", address: "Test Street 1", city: "Dhaka" }, payment: "cod", items: [{ slug: "stepmax-air-runner", qty: 1, size: "9", color: "Blue" }] }) });
+    return (await r.json()).orderNo;
+  });
+  check("a8b throwaway order placed", !!throwNo, throwNo || "");
+  await page.reload(); await page.waitForTimeout(1200);
+
+  // a9 customers
+  await page.locator("button:has-text('Customers')").first().click();
+  await page.waitForTimeout(1200);
+  check("a9 customers listed after orders", await page.locator("text=Rahim Ahmed").first().isVisible());
+  await page.locator("input[placeholder*='Search by name']").fill("Temp Buyer");
+  await page.waitForTimeout(400);
+  check("a9 customer search narrows", (await page.locator("table tbody tr").count()) === 1);
+  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+  await page.waitForTimeout(300);
+  await page.locator('div[role="dialog"] button:has-text("Delete")').click();
+  await page.waitForTimeout(1000);
+  check("a9 customer deleted", await page.locator("text=No customers match your search.").isVisible());
+  await page.screenshot({ path: SHOTS + "/admin-customers.png" });
+
+  // delete the throwaway order
+  await page.locator("button:has-text('Orders')").first().click();
+  await page.waitForTimeout(1000);
+  const throwRow = page.locator("tr", { hasText: throwNo });
+  await throwRow.locator("button:has-text('View')").click();
+  await page.waitForTimeout(500);
+  await page.locator("button:has-text('Delete order permanently')").click();
+  await page.waitForTimeout(300);
+  await page.locator('div[role="dialog"] button:has-text("Delete")').click();
+  await page.waitForTimeout(1000);
+  check("a8b throwaway order deleted", (await page.locator(`tr:has-text('${throwNo}')`).count()) === 0);
+
+  // a10 settings
+  await page.locator("button:has-text('Settings')").first().click();
+  await page.waitForTimeout(1200);
+  const sizeInput = page.locator("input[placeholder='Add size']").first(); /* DOM order: men card first */
+  await sizeInput.fill("5.5");
+  await sizeInput.locator("xpath=..").locator("button:has-text('Add')").click();
+  await page.waitForTimeout(300);
+  check("a10 size 5.5 added", await page.locator("span", { hasText: /^5\.5/ }).first().isVisible());
+  // invalid shipping (freeOver 0) rejected client+server
+  await page.locator("label:has-text('Free shipping over (Tk)') input").fill("0");
+  await page.locator("button:has-text('Save settings')").click();
+  await page.waitForTimeout(600);
+  check("a10 freeOver 0 rejected", await page.locator("text=Free-shipping threshold must be between").first().isVisible());
+  await page.locator("label:has-text('Free shipping over (Tk)') input").fill("2000");
+  await page.locator("label:has-text('Inside Dhaka (Tk)') input").fill("70");
+  await page.locator("button:has-text('Save settings')").click();
+  await page.waitForTimeout(1000);
+  check("a10 settings saved indicator", await page.locator("text=Saved — live on the storefront.").isVisible());
+  const cfg = await page.evaluate(async () => (await (await fetch("/api/config")).json()).shipping);
+  check("a10 /api/config reflects new fee", cfg.dhaka === 70 && cfg.freeOver === 2000, JSON.stringify(cfg));
+  await page.locator("label:has-text('Inside Dhaka (Tk)') input").fill("60");
+  await page.locator("button:has-text('Save settings')").click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: SHOTS + "/admin-settings.png" });
+
+  // a11 storefront content admin
+  await page.locator("button:has-text('Storefront')").first().click();
+  await page.waitForTimeout(1200);
+  const slideCards = await page.locator("p:has-text('Hero slide')").count();
+  check("a11 hero editor loads bundled 11 slides", slideCards === 11, `${slideCards}`);
+  const firstTitle = page.locator("textarea").first();
+  await firstTitle.fill("AUDIT HERO\nCHECK");
+  await page.locator("button:has-text('Save hero')").click();
+  await page.waitForTimeout(1200);
+  const homeTitle = await page.evaluate(async () => {
+    const d = await (await fetch("/api/config")).json();
+    return d.heroSlides?.[0]?.title;
+  });
+  check("a11 hero save with 11 slides works (cap fixed) + D1 override", homeTitle === "AUDIT HERO\nCHECK", JSON.stringify(homeTitle));
+  // promo ticker
+  const promoInput = page.locator("input[aria-label='Promo message 1']");
+  await promoInput.fill("AUDIT TICKER MESSAGE ONE");
+  await page.locator("button:has-text('Save ticker')").click();
+  await page.waitForTimeout(1200);
+  // brands: add + save
+  await page.locator("button:has-text('+ Add brand')").click();
+  const brandRow = page.locator("div.grid:has(input[placeholder='UrbanAce'])").last();
+  await brandRow.locator("input").nth(0).fill("TestBrand");
+  await brandRow.locator("input").nth(1).fill("testbrand");
+  await page.locator("button:has-text('Save brands')").click();
+  await page.waitForTimeout(1200);
+  // footer
+  await page.locator("label:has-text('Hotline *') input").fill("09612-999999");
+  await page.locator("button:has-text('Save footer')").click();
+  await page.waitForTimeout(1200);
+  const cfg2 = await page.evaluate(async () => (await (await fetch("/api/config")).json()));
+  check("a11 promos live", (cfg2.promos || [])[0] === "AUDIT TICKER MESSAGE ONE");
+  check("a11 brands live", (cfg2.brands || []).some((b) => b.name === "TestBrand"));
+  check("a11 footer live", cfg2.footer?.hotline === "09612-999999");
+  const hctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  FONT_BLOCK(hctx);
+  const hp = await hctx.newPage();
+  await hp.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await hp.waitForTimeout(2000);
+  const homeText = await hp.locator("body").textContent();
+  check("a11 storefront renders D1 hero title", homeText.includes("AUDIT HERO"));
+  check("a11 storefront renders D1 ticker + footer", homeText.includes("AUDIT TICKER MESSAGE ONE") && homeText.includes("09612-999999"));
+  await hp.close();
+  await hctx.close();
+  await page.screenshot({ path: SHOTS + "/admin-storefront.png" });
+
+  // a14 CSRF guard (session valid, header missing)
+  const csrfStatus = await page.evaluate(async () => {
+    const r = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json", Origin: location.origin }, body: JSON.stringify({ shipping: { dhaka: 60, outside: 120, freeOver: 2000 } }) });
+    return r.status;
+  });
+  check("a14 mutating without CSRF header → 403", csrfStatus === 403, `${csrfStatus}`);
+
+  // a15 upload guards
+  const txt = await page.evaluate(async () => {
+    const fd = new FormData();
+    fd.append("files", new Blob(["this is not an image at all"], { type: "image/jpeg" }), "fake.jpg");
+    const r = await fetch("/api/upload", { method: "POST", headers: { "X-Admin-CSRF": "1" }, body: fd });
+    return r.status;
+  });
+  check("a15 fake image rejected 415", txt === 415, `${txt}`);
+  const big = await page.evaluate(async () => {
+    const fd = new FormData();
+    fd.append("files", new Blob([new Uint8Array(6 * 1024 * 1024).fill(0x89)], { type: "image/png" }), "big.png");
+    const r = await fetch("/api/upload", { method: "POST", headers: { "X-Admin-CSRF": "1" }, body: fd });
+    return r.status;
+  });
+  check("a15 >5MB rejected 413", big === 413, `${big}`);
+
+  // a12 401-recovery: expire session, then a save attempt shows Login
+  await ctx.clearCookies();
+  await page.locator("button:has-text('Save footer')").click().catch(() => {});
+  await page.waitForTimeout(800);
+  check("a12 expired session → login view, section kept", await page.locator("text=Sign in to manage your store").isVisible());
+
+  // a19 login rate limit (5 failures / 15 min)
+  execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM login_attempts' 2>/dev/null", { cwd: ".", stdio: "ignore" });
+  let limited = false;
+  for (let i = 0; i < 6; i++) {
+    const st = await page.evaluate(async () => {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "nope" }) });
+      return r.status;
+    });
+    if (st === 429) { limited = true; break; }
+  }
+  check("a19 login rate limit kicks in (429)", limited);
+  execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM login_attempts' 2>/dev/null", { cwd: ".", stdio: "ignore" });
+
+  // a18 admin mobile drawer
+  const mctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  FONT_BLOCK(mctx2);
+  const mp2 = await mctx2.newPage();
+  await mp2.goto(BASE + "/admin", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await mp2.waitForTimeout(1000);
+  await mp2.locator("#admin-pw").fill(PW_ADMIN);
+  await mp2.locator("button:has-text('Sign In')").click();
+  await mp2.waitForTimeout(1500);
+  await mp2.locator("button[aria-label='Open admin menu']").click();
+  await mp2.waitForTimeout(400);
+  check("a18 admin mobile drawer opens", await mp2.locator("text=J.XSHOES Admin").isVisible());
+  await mp2.screenshot({ path: SHOTS + "/admin-390.png" });
+  await mctx2.close();
+
+  // a16 unauth guards via API
+  const guards = await page.evaluate(async () => {
+    const st = async (p, o = {}) => (await fetch(p, o)).status;
+    return [
+      await st("/api/settings"),
+      await st("/api/stats"),
+      await st("/api/customers"),
+      await st("/api/products?all=1"),
+      await st("/api/auth/my-orders"),
+    ];
+  });
+  check("a16 protected endpoints 401 unauth", guards.every((s) => s === 401), JSON.stringify(guards));
+
+  await ctx.close();
+}
+
+/* rate limit on public orders — isolated, last */
+console.log("\n■ PUBLIC ORDER RATE LIMIT");
+{
+  execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM order_attempts' 2>/dev/null", { cwd: ".", stdio: "ignore" });
+  const ctx = await browser.newContext();
+  FONT_BLOCK(ctx);
+  const page = await ctx.newPage();
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  const statuses = [];
+  for (let i = 0; i < 7; i++) {
+    const st = await page.evaluate(async () => {
+      const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customer: { name: "RL Test", phone: "01555555555", address: "Rate Limit Lane 1", city: "Dhaka" }, payment: "cod", items: [{ slug: "stepmax-air-runner", qty: 1, size: "9", color: "Blue" }] }) });
+      return r.status;
+    });
+    statuses.push(st);
+    if (st === 429) break;
+  }
+  check("public order rate limit 5/10min → 429", statuses[5] === 429, JSON.stringify(statuses));
+  // cleanup rate-limit orders
+  execSync("npx wrangler d1 execute jxshoes-db --local --command \"DELETE FROM orders WHERE customer_name='RL Test'; DELETE FROM customers WHERE name='RL Test'; DELETE FROM order_attempts;\" 2>/dev/null", { cwd: ".", stdio: "ignore" });
+  await ctx.close();
+}
+
+await browser.close();
+console.log(`\n■ console/page errors overall: ${errors.length}`);
+errors.slice(0, 5).forEach((e) => console.log("  " + e.slice(0, 160)));
+console.log(`\n======== E2E RESULT: ${pass} passed, ${fail} failed ========`);
+if (failures.length) { console.log("FAILED:", failures.join(" · ")); process.exit(1); }

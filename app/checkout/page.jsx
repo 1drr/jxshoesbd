@@ -128,6 +128,12 @@ export default function CheckoutPage() {
           items,
         }),
       });
+      /* a non-JSON answer (Next dev has no Pages Functions → HTML 404) means the
+         backend is missing entirely → demo fallback, same as the auth provider */
+      const ct = res.headers.get("content-type") || "";
+      if (res.status === 404 || !ct.includes("application/json")) {
+        throw Object.assign(new Error("Backend unavailable"), { unavailable: true });
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || "Order failed");
       saveOrder({ ...localOrder, orderNo: data.orderNo, total: data.total, subtotal: data.subtotal, shipping: data.shipping, placedAt: new Date().toISOString(), status: "Pending" });
@@ -139,7 +145,7 @@ export default function CheckoutPage() {
     } catch (apiErr) {
       const msg = String(apiErr?.message || "");
       // validation/business errors are shown; backend unavailable → demo fallback below
-      if (msg && !/not available in demo mode|Failed to fetch|NetworkError|Unexpected token/i.test(msg)) {
+      if (!apiErr?.unavailable && msg && !/not available in demo mode|Failed to fetch|NetworkError|Unexpected token/i.test(msg)) {
         setErrors({ form: msg });
         setPlacing(false);
         return;

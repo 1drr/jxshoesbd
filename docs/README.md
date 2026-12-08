@@ -5,6 +5,7 @@
 | `../AGENTS.md` | Entry point, reading order, repo rules |
 | `PROJECT_OVERVIEW.md` | Product goals, users, features, business rules |
 | `ARCHITECTURE.md` | Stack, folder map, data flow, Cloudflare bindings, deploy |
+| `deployment.md` | Full runbook: deploy, local full-stack preview + seeding, verification, rollback |
 | `design/DESIGN_PHILOSOPHY.md` | Brand, visual direction, responsive & motion rules |
 | `design/sections/home-hero.md`, `features/admin-audit-2026-12-07.md` | Home hero carousel: layout, responsive behavior, customization guide |
 | `agent/MASTER_PROMPT.md` | The binding agent charter (verbatim copy) |

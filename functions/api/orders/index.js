@@ -14,10 +14,11 @@ export async function onRequestGet({ request, env }) {
   if (response) return response;
   const url = new URL(request.url);
   const status = url.searchParams.get("status");
+  /* bound parameter even though the value is allowlisted below — never interpolate into SQL */
   let stmt = "SELECT * FROM orders";
-  if (status && STATUSES.includes(status)) stmt += ` WHERE status = '${status}'`;
+  if (status && STATUSES.includes(status)) stmt += " WHERE status = ?";
   stmt += " ORDER BY id DESC LIMIT 500";
-  const rows = await env.DB.prepare(stmt).all();
+  const rows = await env.DB.prepare(stmt).bind(...(status && STATUSES.includes(status) ? [status] : [])).all();
   return json({ ok: true, orders: rows.results });
 }
 

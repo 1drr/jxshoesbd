@@ -2,7 +2,7 @@
 
 Full audit of every admin-related file (23 files, ~2,400 lines): `components/admin/*`, `app/admin/*`, `lib/admin-api.js`, all of `functions/api/*`. Production probes run against `https://jxshoesbd.pages.dev`. Scope: security, auth, data integrity, bugs, UX, ops. Findings ranked Critical / High / Medium / Low. **No code was changed by this audit.**
 
-> **UPDATE (same day, fix sprint):** ALL findings below are now fixed — see the `<!-- fixed -->` markers and `docs/agent/WORKLOG.md`. Only #21 (existing ADMIN_HASH env var keeps its current iteration count; new hashes default to 600k, verification reads the stored count) and full pagination/export tooling beyond "Load more" for customers remain partially open by design.
+> **UPDATE 2026-12-08 (d) — second audit (takeover session):** the whole system was re-verified end-to-end with a fresh clone, a full local stack (`wrangler pages dev` + seeded local D1/R2) and an automated **88-check E2E suite** (`scripts/e2e-jx.mjs`, all passing) that exercises every admin section plus auth/CSRF/upload/rate-limit guards. Nine new findings were found and fixed the same day — most notably: the hero-slide cap (10) made "Save hero" impossible with the 11 bundled slides; checkout's demo-mode fallback mishandled non-JSON responses; product deletion could delete R2 images still shared by other products (content-hash dedupe); the order status filter was string-interpolated SQL; the static catalog + fonts still depended on third-party CDNs (now fully self-hosted in `public/img/` and `public/fonts/`). Details in `docs/agent/WORKLOG.md` (2026-12-08 (d)).
 
 ## What is already solid (verified live)
 

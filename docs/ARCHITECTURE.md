@@ -10,7 +10,7 @@
 
 ```
 app/                 # Next.js App Router pages (server components unless "use client")
-  layout.jsx         # root: fonts, Cart/Catalog/Auth providers, Header/Footer, viewport export
+  layout.jsx         # root: self-hosted fonts (/fonts/fonts.css), Cart/Catalog/Auth/Site providers, Header/Footer, viewport export
   page.jsx           # home: Hero + category tiles + voucher promo + carousels
   globals.css        # Tailwind import, brand tokens, shared keyframes, .hero-stage responsive rules
 components/          # all UI shells (client)
@@ -18,12 +18,14 @@ components/          # all UI shells (client)
   Header.jsx         # sticky header, mega menu, mobile drawer
   ProductCard.jsx    # shared card (price/badges/quick-add)
   admin/*            # admin dashboard panels
-lib/                 # context providers + helpers (cart, catalog, auth, format)
-data/products.js     # static fallback catalog (used when D1 API is absent)
+lib/                 # context providers + helpers (cart, catalog, auth, site, admin-api, format)
+data/products.js     # static fallback catalog — images fully self-hosted in public/img/products/
 functions/api/       # Cloudflare Pages Functions (D1 + R2); NOT run by `next dev`
 functions/product/   # SSR-ish product route for Pages
+public/img/products/ # product images (migrated from production R2, content-hash filenames)
+public/fonts/        # Montserrat + Inter latin subsets (scripts/selfhost-fonts.mjs)
 public/hero/         # hero photos, 864×1152 portrait + generated 480w variants
-scripts/gen-routes.mjs  # generates public/_routes.json (function vs static routing)
+scripts/             # gen-routes, hero tooling, selfhost-fonts, local seed (seed-prep/seed-r2), e2e-jx (88 checks)
 ```
 
 ## Data flow

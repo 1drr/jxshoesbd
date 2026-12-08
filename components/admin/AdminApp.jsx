@@ -198,7 +198,9 @@ export default function AdminApp({ initialSection }) {
             {health === "live" ? "Live store data" : health === "error" ? "Store API offline" : "Connecting…"}
           </span>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
+        {/* div, not <main>: the root layout already renders the document's main element —
+            nested <main> is invalid HTML semantics */}
+        <div className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
           {section === "dashboard" && <DashboardAdmin goTo={changeSection} />}
           {section === "products" && <ProductsAdmin goTo={changeSection} />}
           {section === "new-product" && <ProductNewAdmin goTo={changeSection} />}
@@ -206,7 +208,7 @@ export default function AdminApp({ initialSection }) {
           {section === "customers" && <CustomersAdmin />}
           {section === "storefront" && <StorefrontAdmin />}
           {section === "settings" && <SettingsAdmin />}
-        </main>
+        </div>
       </div>
       <ToastHost />
     </div>

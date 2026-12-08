@@ -30,9 +30,13 @@ export async function onRequestPost({ request, env }) {
   try { form = await request.formData(); } catch { return err("Expected multipart form data"); }
   const files = form.getAll("files").filter((f) => f && typeof f.arrayBuffer === "function");
   if (!files.length) return err("No files uploaded");
+  if (files.length > 12) {
+    /* explicit error instead of silently dropping the extras */
+    return err("Too many files — upload at most 12 at a time", 413);
+  }
 
   const uploaded = [];
-  for (const file of files.slice(0, 12)) {
+  for (const file of files) {
     const declared = file.type || "image/jpeg";
     if (!ALLOWED[declared]) return err(`Unsupported file type: ${declared}. Use JPG, PNG, WEBP, GIF or AVIF.`, 415);
     const buf = await file.arrayBuffer();

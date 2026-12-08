@@ -1,7 +1,5 @@
-/*
-  Security headers for all static assets.
-  (API responses set their own headers in the Functions.)
-*/
+# Security headers for all static assets.
+# (API responses set their own headers in the Functions.)
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

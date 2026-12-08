@@ -47,7 +47,10 @@ function validateBrands(list) {
 
 function validateHeroSlides(list) {
   if (!Array.isArray(list) || list.length === 0) return "At least one hero slide is required";
-  if (list.length > 10) return "Too many hero slides (max 10)";
+  /* cap 20 ≥ the 11 bundled DEFAULT_HERO_SLIDES — otherwise the first "Save hero"
+     from the admin panel (which loads the bundled defaults as the editing base)
+     can never pass validation without deleting slides first */
+  if (list.length > 20) return "Too many hero slides (max 20)";
   const seen = new Set();
   for (const s of list) {
     if (!s || !isStr(s.id, 40) || !slugRe.test(s.id)) return "Every slide needs a short id (lowercase letters, numbers, hyphens)";
