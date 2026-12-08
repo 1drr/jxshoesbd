@@ -8,8 +8,11 @@ import { IconArrowRight } from "./Icons";
 /*
  * Hero — Bata-style full-bleed campaign carousel (batabd.com idiom):
  * every slide is an edge-to-edge studio shot with the shoe in focus and the
- * campaign copy overlaid on a scrim. Art direction via <picture>: a tall
- * 720×1440 crop on phones, a wide 1440×720 crop on md+ screens.
+ * campaign copy overlaid on a scrim. The hero fills the ENTIRE first screen
+ * on every device: stage height = 100svh minus the real header chrome
+ * (promo ticker + nav, measured in JS → --chrome), so ticker + header + hero
+ * exactly cover the fold. Art direction via <picture> on ORIENTATION: tall
+ * 768×1536 crop in portrait, wide 1536×768 crop in landscape.
  * Controls: one floating bottom-center pill — prev arrow, dash indicators,
  * pause, next arrow (safe-area aware). Swipe + keyboard arrows still work.
  * Slide images are generated studio shots (no baked-in text); copy is HTML.
@@ -75,13 +78,6 @@ const SLIDES = [
   },
 ];
 
-const TRUST = [
-  { label: "Free delivery in Dhaka over Tk 2,000", icon: "M3 7h11v8H3zM14 10h4l3 3v2h-7zM7.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" },
-  { label: "7-day easy returns", icon: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5" },
-  { label: "Cash on delivery nationwide", icon: "M3 7h18v10H3zM3 11h18M7 15h4" },
-  { label: "EMI available · Min. Tk 5,000", icon: "M4 5h16v14H4zM4 9h16M7 13h5v4H7z" },
-];
-
 function Chevron({ dir }) {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -101,13 +97,13 @@ function Slide({ s, active }) {
       aria-label={`${s.chip}: ${s.title.replace("\n", " ")}`}
       aria-hidden={!active}
     >
-      {/* full-bleed art-directed photo: tall crop on phones, wide crop on md+ */}
+      {/* art-directed photo by orientation: tall crop in portrait, wide in landscape */}
       <picture>
-        <source media="(max-width: 767px)" srcSet={`/hero/${s.id}-tall.jpg`} width="720" height="1440" />
+        <source media="(orientation: portrait)" srcSet={`/hero/${s.id}-tall.jpg`} width="768" height="1536" />
         <img
           src={`/hero/${s.id}-wide.jpg`}
-          width="1440"
-          height="720"
+          width="1536"
+          height="768"
           alt={s.alt}
           loading={s.id === FIRST ? "eager" : "lazy"}
           fetchPriority={s.id === FIRST ? "high" : undefined}
@@ -162,6 +158,7 @@ function Slide({ s, active }) {
 export default function Hero() {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [chrome, setChrome] = useState(104); /* SSR guess: ticker (~40) + nav (64) */
   const touchX = useRef(null);
   const reduced = useRef(false);
 
@@ -174,6 +171,19 @@ export default function Hero() {
     if (reduced.current) setPaused(true);
   }, []);
 
+  /* full-screen fit: measure the real sticky-header chrome (ticker + nav) so
+     header + hero exactly fill the first screen; re-measure on resize only
+     (the header compacts on scroll, which must not resize the hero) */
+  useEffect(() => {
+    const measure = () => {
+      const h = document.querySelector("header");
+      if (h) setChrome(Math.round(h.getBoundingClientRect().height));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   useEffect(() => {
     if (paused) return;
     const t = setInterval(() => setIdx((i) => (i + 1) % SLIDES.length), 6000);
@@ -183,6 +193,7 @@ export default function Hero() {
   return (
     <section
       className="relative overflow-hidden bg-neutral-200"
+      style={{ "--chrome": `${chrome}px` }}
       aria-roledescription="carousel"
       aria-label="Featured collections"
       onKeyDown={(e) => {
@@ -251,20 +262,6 @@ export default function Hero() {
           >
             <Chevron dir="right" />
           </button>
-        </div>
-      </div>
-
-      {/* trust strip — tidy 1-col list on phones, 2-col grid on tablets, spread row on desktop */}
-      <div className="border-t border-neutral-950/10 bg-white/90 backdrop-blur">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-1 justify-items-start gap-x-6 gap-y-2.5 px-5 py-4 sm:grid-cols-2 sm:px-6 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-7 lg:gap-y-2 lg:px-10 lg:py-3.5">
-          {TRUST.map((t) => (
-            <span key={t.label} className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-600">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-700" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={t.icon} />
-              </svg>
-              {t.label}
-            </span>
-          ))}
         </div>
       </div>
     </section>

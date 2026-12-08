@@ -1,5 +1,19 @@
 # Worklog
 
+## 2026-12-07 — Hero: full-screen fit + trust strip removed
+
+**Task (client, Bangla, screenshot boxing the trust strip in red):** "এইগুলার দরকার নাই" — remove the trust strip under the hero; and "হিরো সেকশনটা হবে ইউজার যে ডীভাইস থেকেই দেখুক না কেনো সবসময় একদম সাইটে ঢুকার পর প্রথম স্ক্রিনটা জুড়েই থাকবে" — the hero must fill the whole first screen on every device.
+
+**Work done**
+- Removed the `TRUST` array + trust strip block from `components/Hero.jsx` (delivery/returns/COD/EMI copy no longer rendered anywhere — flagged to client that the info lives nowhere else now).
+- Full-screen fit: `Hero` measures the real sticky header chrome (ticker + nav ≈ 65px phones / 153px desktop) on mount + resize and sets `--chrome` on the section; `.hero-stage` height is `calc(100svh - var(--chrome, 104px))` (with a `100vh` fallback). No re-measure on scroll so the compact scrolled header can't resize the hero. Replaces all clamp-based stage heights.
+- `<picture>` art direction switched from width-based to **orientation-based** (`media="(orientation: portrait)"` → tall crop): with the full-screen stage, portrait tablets would otherwise crop ~60% of the width off the 2:1 wide image.
+- Short-landscape copy compression now applies at any width in landscape ≤560px height (was md+-only; phones like 667×375 need it too).
+
+**Verification:** `npm run build` (55 pages); Playwright probe at 320/390/844×390/768/1280: overflow = 0px everywhere, hero bottom == viewport bottom ±2px and trust-strip text absent from body on all five (FOLD-OK), visual composite reviewed.
+
+**Decision worth keeping:** measured `--chrome` beats hardcoding the header height — the desktop header actually stacks ticker + logo bar + category row (153px), mobile only 65px; a constant would have drifted.
+
 ## 2026-12-07 — Hero redesign: Bata-style full-bleed campaign carousel
 
 **Task (client, Bangla):** "এই অংশটা আরো বেশি আধুনিক হোক। প্রয়োজনে জুতাকে ফোকাস করে ছবি জেনারেট করে batabd.comএর আদলে করা হোক" — modernize the home hero (screenshot pointed at the mobile hero), batabd.com-style, with generated shoe-focused imagery.

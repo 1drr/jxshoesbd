@@ -44,26 +44,19 @@ body {
   animation: fade-up 0.5s ease-out both;
 }
 
-/* ── hero stage (Bata-style full-bleed carousel) ──────────────
-   Phones: immersive near-viewport stage (photo crop is the tall 720×1440
-   variant via <picture> art direction in components/Hero.jsx).
-   Desktop (md+): fluid 460–600px following the viewport width.
-   Landscape phones get a shorter stage; short-landscape desktops compress
-   the copy (class-based, no structural selectors) instead of clipping. */
+/* ── hero stage (full-screen Bata-style carousel) ─────────────
+   The hero fills the ENTIRE first screen on every device: stage height is
+   100svh minus the real header chrome (promo ticker + sticky nav). The
+   Chrome component measures that chrome in JS and sets --chrome on the
+   section (SSR fallback 104px). Portrait screens get the tall 768×1536
+   crop, landscape screens the wide 1536×768 crop (<picture> in Hero.jsx).
+   Short landscape screens compress the copy (class-based) instead of
+   clipping it. */
 .hero-stage {
-  height: clamp(480px, 74svh, 660px);
-}
-
-@media (max-width: 767px) and (orientation: landscape) {
-  .hero-stage {
-    height: clamp(320px, 70svh, 440px);
-  }
-}
-
-@media (min-width: 768px) {
-  .hero-stage {
-    height: clamp(460px, 46vw, 600px);
-  }
+  /* vh fallback for browsers without svh, then the precise rule */
+  height: calc(100vh - var(--chrome, 104px));
+  height: calc(100svh - var(--chrome, 104px));
+  min-height: 240px;
 }
 
 /* hero typography — fluid, class-based so short-landscape overrides are explicit */
@@ -85,13 +78,10 @@ body {
   }
 }
 
-@media (min-width: 768px) and (orientation: landscape) and (max-height: 560px) {
-  /* short landscape phones: fit the whole pitch (chip → CTAs) between the
-     sticky header (~96px) and the fold; compress type instead of clipping */
-  .hero-stage {
-    height: calc(100svh - 96px);
-    min-height: 300px;
-  }
+@media (orientation: landscape) and (max-height: 560px) {
+  /* short landscape (phones and short desktop windows): fit the whole pitch
+     (chip → CTAs) between the sticky header and the fold; compress type
+     instead of clipping */
   .hero-stage .hero-title {
     font-size: clamp(22px, 3.2vw, 34px);
   }

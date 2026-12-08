@@ -1,18 +1,20 @@
 # Project State
 
-**Last updated:** 2026-12-07 (after hero redesign session)
+**Last updated:** 2026-12-07 (after full-screen hero + trust-strip removal)
 
 ## Done
 
 - Storefront fully functional on static fallback catalog; dev server runs clean (`next dev`, port 3000).
 - Hero responsive overhaul complete and verified (WORKLOG 2026-12-07): zero overflow, landscape handled.
-- Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07, "Hero redesign" entry): 12 AI-generated studio images (6 slides × wide 1536×768 / tall 768×1536), `<picture>` art direction, scrim + HTML overlay copy, floating control pill. Verified: `npm run build` passes, zero horizontal overflow at 320/390/844×390/768/1280, contact-sheet QA of all images.
+- Hero **redesigned to Bata-style full-bleed campaign carousel** (WORKLOG 2026-12-07): 12 AI-generated studio images (6 slides × wide 1536×768 / tall 768×1536), scrim + HTML overlay copy, floating control pill. Verified: build passes, zero overflow, contact-sheet QA of all images.
+- Hero now **fills the entire first screen on every device** (`100svh − measured header chrome` via `--chrome`; orientation-based tall/wide art direction) and the **trust strip was removed** per client request (WORKLOG "full-screen fit + trust strip removed"). Verified: fold-fit probe (hero bottom == viewport bottom ±2px) at 320/390/844×390/768/1280, overflow 0 everywhere.
 - Docs baseline exists and was updated for the redesign (`docs/design/sections/home-hero.md`, this file, WORKLOG).
 
 ## In progress / stopping point
 
-- Nothing mid-change. Last commit: hero redesign (local on `main`; **not pushed** — push awaits client approval per charter §16).
+- Nothing mid-change. Last commit: full-screen hero + trust-strip removal (local on `main`; **not pushed** — push awaits client approval per charter §16).
 - Earlier session's "not pushed" note was stale: commits up to `8a92cea` are already on GitHub `main` (verified by cloning).
+- Open client decision: delivery/returns/COD/EMI promises were only surfaced in the removed trust strip — client confirmed removal; consider moving them to product pages or footer later if missed.
 
 ## Coverage ledger (§3.4)
 
