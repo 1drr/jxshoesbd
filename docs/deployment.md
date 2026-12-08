@@ -46,6 +46,26 @@ Current migrations: `0001_init.sql` (baseline), `0002_admin_ops.sql` (admin_log,
 5. Place one test order on the storefront → appears in `/admin` → Orders; delete it after.
 6. `/sitemap.xml` → contains all active product slugs. Unknown route → 404 page.
 
+### One-shot verification (preferred)
+
+`scripts/prod-verify.mjs` automates the list above (minus the test order) and adds the
+self-containedness scan (every absolute `src`/`href` on `/`, `/terms`, `/about` must be
+same-host — proves zero GitHub / third-party-CDN runtime dependencies). With
+`PROD_ADMIN_PW` set it also runs the admin cycle end-to-end on production: static-page
+override → `/api/pages/terms` → rendered page, header-nav / mega-menu / footer-column
+saves → `/api/config`, and a full **upload → publish → live-in-catalog → product page →
+delete → R2 image removed** product cycle. Every mutation is restored; credentials are
+env-only, never stored.
+
+```bash
+node scripts/prod-verify.mjs                                  # public checks (no credentials needed)
+PROD_ADMIN_PW='…' node scripts/prod-verify.mjs                # + admin & product-upload cycle
+PROD_BASE=https://jx.mishu.dev PROD_ADMIN_PW='…' node scripts/prod-verify.mjs   # custom domain
+```
+
+New-build markers: `/api/pages/terms` 200 and `/api/config` containing `navItems` — both
+404/absent on builds older than 2026-12-08 (e).
+
 ## Local preview with FULL functionality (recommended for audits)
 
 Plain `next dev` serves the storefront only — Pages Functions do NOT run under Next.js, so

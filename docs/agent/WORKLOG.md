@@ -246,3 +246,19 @@ home · live catalog (32 products from D1) · shop · product page · size selec
 **Notes**
 - No schema change (settings key/value rows only) — the deploy runbook needs no new migration; `/api/*` already routes to functions.
 - Defaults live in `lib/page-content.js` (page copy) and `lib/site.jsx` (nav/menu/footer cols); components fall back to them whenever a key is unset or the API is unreachable.
+
+## 2026-12-08 (f) — push+deploy prepared, blocked on credentials; zero-GitHub-dependency audit
+
+**Task (client, Bangla):** "পুশ কর এবং ডেপ্লয় কর"; then verify on production: admin panel controls everything smoothly, new product upload goes live immediately, and nothing depends on GitHub — all Cloudflare.
+
+**Blocked (needs client, same pattern as previous rounds):**
+- `git push origin main` → no GitHub credentials in this session (PAT was client-shared per session and never stored; the old `deploy-clone` holding the PAT is gone). Error: "could not read Username for 'https://github.com'".
+- Cloudflare deploy → wrangler unauthenticated, no `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` in env (previous deploys also used client-shared inline env tokens). No SSH keys, no credential helpers, no residual tokens anywhere in the sandbox.
+- Nothing else is in the way: `main` is committed (`892aa1c`), `out/` build is current with HEAD, no migration needed.
+
+**Done**
+- **GitHub/CDN-dependency audit — runtime is 100% Cloudflare:** zero absolute external URLs in `app/`, `components/`, `lib/`, `functions/`, `public/_headers`, `public/_routes.json`; fonts self-hosted (`/fonts/fonts.css`); product images + admin uploads on R2; no GitHub→Pages auto-build (deploys are direct wrangler uploads, so even the deploy pipeline doesn't depend on GitHub). The NEW build (`out/`) contains no `githubusercontent`/`z-cdn`/`chatglm`/`fonts.googleapis` references at all.
+- **Live-site baseline proves the deploy is required for the client's "all-Cloudflare" goal:** production still serves the pre-audit build — home HTML hotlinks `z-cdn.chatglm.cn` hero images and loads `fonts.googleapis.com` (the self-host fixes from audit commit `4a2b741` are committed but undeployed). Also `/api/pages/terms` → 404 and `/api/config` has no `navItems` (old-build markers). Core health otherwise green: 13 routes 200, catalog live 32+ products all on `/api/img`, sitemap OK, admin writes 401 anon.
+- **New tooling committed:** `scripts/prod-verify.mjs` — public checks (13 routes, 404, catalog/R2, config keys, pages API, sitemap, auth gate, external-host scan on rendered HTML) + optional full admin cycle with `PROD_ADMIN_PW` (login, static-page override → API → rendered page, nav/mega/footer save → config → restore, **product upload → publish → live in catalog + /product page → delete → R2 image removed**). Every mutation restored; credentials env-only. Docs: `docs/deployment.md` gains the one-shot verification section.
+
+**Verification of the tooling:** public-only run against production: 8 PASS / 4 FAIL where the 4 FAILs are exactly the expected old-build markers (2× config keys, pages API, external-host scan showing the undeployed hotlinks). Local full-stack run of the same code: E2E 102/102 (previous turn).
