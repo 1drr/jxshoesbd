@@ -2,7 +2,7 @@ import Link from "next/link";
 import Hero from "@/components/Hero";
 import { JustLanded, AllProducts } from "@/components/HomeSections";
 import ProductCarousel from "@/components/ProductCarousel";
-import { CATEGORIES } from "@/data/products";
+import CategoryShowcase from "@/components/CategoryShowcase";
 import { IconArrowRight } from "@/components/Icons";
 
 /* home uses the root default title "JX Shoes" and root description; the canonical
@@ -23,7 +23,8 @@ export default function HomePage() {
     <div className="pb-6">
       <Hero />
 
-      {/* ── shop by category — clean tiles: image + name only ── */}
+      {/* ── shop by category — one matched family of shoe line icons on
+            soft color panels (2026-12-22; replaced product-photo tiles) ── */}
       <section className="mx-auto max-w-[1400px] px-4 pt-16 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="max-w-xl">
@@ -32,7 +33,7 @@ export default function HomePage() {
               Shop by Category
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-              From boardroom formals to weekend sneakers — one curated range for men, women and kids of every age.
+              From boardroom formals to first-step booties — one curated range for men, women and kids of every age.
             </p>
           </div>
           <Link
@@ -43,30 +44,7 @@ export default function HomePage() {
             <IconArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
           </Link>
         </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {CATEGORIES.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/shop/${c.slug}`}
-              aria-label={`Shop ${c.name}'s shoes`}
-              className="group relative block overflow-hidden rounded-xl border border-neutral-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-[0_24px_48px_-20px_rgba(0,0,0,0.3)]"
-            >
-              <img
-                src={c.img}
-                alt={c.name}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[16/11] w-full object-cover transition duration-500 group-hover:scale-[1.05]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/15" />
-              <span className="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-red-700 transition-transform duration-300 group-hover:scale-x-100" />
-              <h3 className="absolute inset-x-0 bottom-0 truncate p-3.5 text-base font-black uppercase leading-none tracking-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.65)] sm:p-4 sm:text-xl">
-                {c.name}{c.name.endsWith("s") ? "\u2019" : "\u2019s"}
-              </h3>
-            </Link>
-          ))}
-        </div>
+        <CategoryShowcase />
       </section>
 
       {/* ── voucher promo banner (Bata-style) ── */}

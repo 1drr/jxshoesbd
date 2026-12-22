@@ -392,33 +392,38 @@ export default function ProductsAdmin({ goTo }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* toolbar — search on its own row; filter chips scroll horizontally on
+          phones instead of wrapping into a messy multi-row block */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products…"
-          className="w-full rounded-lg border border-neutral-200 px-4 py-2.5 text-sm outline-none focus:border-red-700 sm:max-w-xs"
+          className="w-full rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-700/20 sm:max-w-xs"
         />
-        <div className="flex flex-wrap gap-2">
-          {["all", "men", "women", "boys", "girls"].map((c) => (
+        <button
+          onClick={() => goTo("new-product")}
+          className="rounded-full bg-red-700 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-600 sm:ml-auto"
+        >
+          + New product
+        </button>
+      </div>
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        <div className="hscroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 lg:pb-0">
+          {["all", "men", "women", "boys", "girls", "babies"].map((c) => (
             <button key={c} onClick={() => setCat(c)}
-              className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${cat === c ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"}`}>
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${cat === c ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"}`}>
               {c === "all" ? "All" : CAT_LABEL[c]}
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <span className="hidden lg:mx-1 lg:block lg:h-6 lg:w-px lg:bg-neutral-200" aria-hidden="true" />
+        <div className="hscroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 lg:pb-0 lg:ml-auto">
           {["all", "live", "hidden"].map((s) => (
             <button key={s} onClick={() => setStatus(s)}
-              className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${status === s ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"}`}>
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${status === s ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"}`}>
               {s === "all" ? "Any status" : s === "live" ? "Live" : "Hidden"}
             </button>
           ))}
         </div>
-        <button
-          onClick={() => goTo("new-product")}
-          className="ml-auto rounded-full bg-red-700 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-600"
-        >
-          + New product
-        </button>
       </div>
 
       <p className="text-xs font-semibold text-neutral-400">
@@ -459,11 +464,17 @@ export default function ProductsAdmin({ goTo }) {
                     </button>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex items-center justify-end gap-1.5">
                       <button onClick={() => setEditing({ product: fromRow(p) })} className="rounded-full bg-neutral-950 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-red-700">Edit</button>
-                      <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900">View</a>
-                      <button onClick={() => duplicate(p)} disabled={duplicating} className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900 disabled:opacity-40">Duplicate</button>
-                      <button onClick={() => remove(p)} className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-500 transition hover:border-red-300 hover:text-red-700">Delete</button>
+                      <a href={`/product/${p.slug}`} target="_blank" rel="noreferrer" title="View on storefront" aria-label={`View ${p.name} on the storefront`} className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6m0-6L10 14M8 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" /></svg>
+                      </a>
+                      <button onClick={() => duplicate(p)} disabled={duplicating} title="Duplicate as hidden draft" aria-label={`Duplicate ${p.name}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 transition hover:border-neutral-400 hover:text-neutral-900 disabled:opacity-40">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+                      </button>
+                      <button onClick={() => remove(p)} title="Delete product" aria-label={`Delete ${p.name}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 transition hover:border-red-300 hover:text-red-700">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2" /></svg>
+                      </button>
                     </div>
                   </td>
                 </tr>

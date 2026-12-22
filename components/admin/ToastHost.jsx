@@ -60,7 +60,7 @@ export default function ToastHost() {
           <div
             key={t.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg ${KIND_STYLES[t.kind] || KIND_STYLES.info}`}
+            className={`animate-fade-up pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg ${KIND_STYLES[t.kind] || KIND_STYLES.info}`}
           >
             <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d={ICONS[t.kind] || ICONS.info} />

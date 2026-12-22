@@ -8,6 +8,7 @@ const CATEGORIES = [
   { key: "women", label: "Women (Ladies)", from: 35, to: 44 },
   { key: "boys", label: "Boys (Baby)", from: 15, to: 40 },
   { key: "girls", label: "Girls (Baby)", from: 15, to: 36 },
+  { key: "babies", label: "Babies", from: 15, to: 22 },
 ];
 
 /* D1 stores charts as { cat: [size, ...] } (as this panel writes them); accept
@@ -105,27 +106,31 @@ export default function SettingsAdmin() {
       <div className="rounded-xl border border-neutral-200 bg-white p-5">
         <p className="text-sm font-extrabold text-neutral-950">Size charts by category</p>
         <p className="mt-1 text-[13px] text-neutral-500">These sizes appear in shop filters and in the product editor. Use <b>Set range</b> to fill a category with every whole size from From to To; add half sizes one by one. Changes go live on the storefront instantly.</p>
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-3">
           {CATEGORIES.map((c) => (
-            <div key={c.key}>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">{c.label}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div key={c.key} className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="mr-1 text-[11px] font-bold uppercase tracking-wider text-neutral-500">{c.label}</p>
                 {(categorySizes[c.key] || []).map((v) => (
-                  <span key={v} className="flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-bold text-neutral-700">
+                  <span key={v} className="flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700">
                     {v}
                     <button onClick={() => removeSize(c.key, v)} className="text-neutral-400 transition hover:text-red-700" aria-label={`Remove size ${v}`}>×</button>
                   </span>
                 ))}
-                <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1.5">
                   <input
                     type="number" step="0.5" min="0" value={sizeInput} onChange={(e) => setSizeInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && addSize(c.key)}
                     placeholder="Add size"
-                    className="w-24 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs outline-none focus:border-red-700"
+                    aria-label={`Add size to ${c.label}`}
+                    className="w-20 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-red-700 sm:w-24 sm:px-3"
                   />
                   <button onClick={() => addSize(c.key)} className="rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-700">Add</button>
-                </div>
-                <div className="flex items-center gap-1.5 sm:ml-auto">
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-neutral-200/70 pt-2.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Fill range</span>
+                <span className="flex items-center gap-1.5">
                   <span className="text-[11px] font-bold text-neutral-400">From</span>
                   <input
                     type="number" min="1" max="100" value={rangeInput[c.key]?.from ?? ""}
@@ -133,24 +138,25 @@ export default function SettingsAdmin() {
                     onKeyDown={(e) => e.key === "Enter" && applyRange(c.key)}
                     placeholder={String(c.from)}
                     aria-label={`${c.label} range from`}
-                    className="w-16 rounded-lg border border-neutral-200 px-2 py-1.5 text-xs outline-none focus:border-red-700"
+                    className="w-16 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-red-700"
                   />
-                  <span className="text-[11px] font-bold text-neutral-400">To</span>
+                  <span className="text-[11px] font-bold text-neutral-400">to</span>
                   <input
                     type="number" min="1" max="100" value={rangeInput[c.key]?.to ?? ""}
                     onChange={(e) => setRange(c.key, "to", e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && applyRange(c.key)}
                     placeholder={String(c.to)}
                     aria-label={`${c.label} range to`}
-                    className="w-16 rounded-lg border border-neutral-200 px-2 py-1.5 text-xs outline-none focus:border-red-700"
+                    className="w-16 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-red-700"
                   />
                   <button
                     onClick={() => applyRange(c.key)}
-                    className="rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-700 hover:bg-red-700 hover:text-white"
+                    className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-red-700 hover:bg-red-700 hover:text-white"
                   >
                     Set range
                   </button>
-                </div>
+                </span>
+                <span className="text-[11px] text-neutral-400">Replaces all sizes of this category</span>
               </div>
             </div>
           ))}

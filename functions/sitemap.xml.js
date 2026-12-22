@@ -1,8 +1,9 @@
-/* Dynamic sitemap.xml — static pages + every active product slug from D1. */
+/* Dynamic sitemap.xml — static pages, category pages + every active product
+   slug from D1. */
 const BASE = "https://jxshoesbd.com";
 
 export async function onRequestGet({ env }) {
-  const paths = ["", "/shop", "/about", "/privacy", "/terms", "/login", "/register"];
+  const paths = ["", "/shop", "/shop/men", "/shop/women", "/shop/boys", "/shop/girls", "/shop/babies", "/about", "/privacy", "/terms", "/login", "/register"];
   const today = new Date().toISOString().slice(0, 10);
   const urls = paths.map(
     (p) => `<url><loc>${BASE}${p || "/"}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${p === "" ? "1.0" : "0.7"}</priority></url>`

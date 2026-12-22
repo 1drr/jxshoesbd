@@ -1,5 +1,32 @@
 # Worklog
 
+## 2026-12-22 (c) — Category tile redesign (matched icon family) + Babies category + real store contact + admin panel redesign
+
+**Task (client, in Bengali):** replace the random-looking product-photo category tiles with one theme-based design (same theme, different relevant icons — "visually more pro-grade and balanced"); **add a Babies category** (babies have shoes too); **everywhere address and phone appear must be editable from the admin panel** — real data provided: Shop No #209, 1st Floor, Finlay South City, Bahaddarhat, Chattogram · 01607118509; make the **admin panel pro-grade, fully responsive, simpler, modern, easy, catchy, perfectly aligned** ("like a 45-year-old highest-paid developer"); investigate why /admin login sometimes fails ("case doesn't matter, right?"); test everything, push, deploy, verify live.
+
+**Work done — category showcase (`components/CategoryShowcase.jsx` (new) + `app/page.jsx`):**
+- Two hand-drawn SVG drafts FAILED a blind recognition check (VLM: "burger", "sausage", "onion rings") — replaced with an **AI-generated matched icon family**: one flat-icon sheet (plus standalone oxford/pump/bootie passes for the shapes the sheet got wrong), sliced and normalized by `scripts/slice-icons.py`: connected-component cleanup removes the baked-in shadow ellipses, a full-width-row trim removes the touching ground line, alpha binarize, height normalization (bootie optically smaller — more solid mass), geometry-verified facing (ink-centroid test, then flip so all five point toe-LEFT). Final labeled blind check: oxford ✓ pump ✓ sneaker ✓ Mary Jane ✓ bootie ✓, "matched family: yes".
+- Tiles: soft tinted panels (stone / rose / sky / amber / emerald), identical composition (same decorative circle, same label row, arrow chip), red hover accent bar, `grid-cols-2 sm:grid-cols-3 lg:grid-cols-5` (Babies spans 2 on mobile). Short descriptors (no truncation).
+
+**Work done — Babies category (everywhere):**
+- `data/products.js`: `CATEGORIES` + `CATEGORY_META.babies` (EU 15–22; all static fallbacks converted to the client's EU ranges 2026-12-09).
+- Admin: product form category tiles (5-up), Products filter chips, Settings size-chart row, Pages & Menu → Kids mega column editor; **`functions/api/settings.js` menu-group allowlist gained "babies"** (the whole menuSubcats save 400'd without it — caught by e2e a11b).
+- Storefront: `/shop/babies` route (EU focus copy), home tile, mega menu Kids panel Babies column (+ babies in kids-brands derive), shop tabs, sitemap (all five category URLs), mobile drawer contact dynamic.
+- Fixed a pre-existing grammar bug: shop H1 read "Boys's Shoes" — possessive now matches the metadata logic.
+
+**Work done — real store contact (admin-controlled):**
+- `lib/site.jsx` `DEFAULT_FOOTER` = real address/phone; `components/Header.jsx`: top-strip fallback + **mobile drawer phone/hours/address now read the footer settings** (was hardcoded 09612/Dhanmondi). Storefront → Footer & contact info card already edits this (footer, header strip, About page strip, mobile drawer) — all four surfaces now show the client's real data.
+- e2e a11c now restores the footer hotline after the audit step (local preview kept showing the test number).
+
+**Work done — admin panel redesign (`components/admin/*`):**
+- **Login**: brand mark card with red accent bar, **show/hide password toggle**, specific errors (401: "check Caps Lock — passwords are case-sensitive", 429: lockout message), "Admin Password" label, focus-visible ring. Root cause of the client's "couldn't log in": 5 wrong attempts → 15-min 429 lock; password is case-sensitive.
+- **Shell**: sidebar regrouped (Overview / Catalog / Sales / Site) with active left-indicator, wider 256px, mobile drawer with close button + safe-area padding + backdrop blur, sticky translucent topbar, content breathing room (py-8).
+- **Sections**: Products toolbar restructured (search own row, hscroll chip rows + divider — no more phone wrap mess), table actions = Edit + icon buttons (view/duplicate/delete with aria-labels), Dashboard zero-order days render as dots (not broken-looking slivers), Settings size rows are bordered cards with a separate Fill-range row, Orders filter chips hscroll, toasts animate.
+
+**Verification:** e2e **111/111 (×3 runs, 0 console errors)** — +4 checks (s3b kids mega Babies column, s3c five tiles + icon asset, m-resp /shop/babies). e2e suite start now also purges leftover "(Copy)" drafts from crashed runs; icon-button selectors updated (aria-label). VLM design review of login/dashboard/products: **8/10 "looks like a real product, not a template"**; its top-3 fixes (action soup, zero-chart, toolbar divider) applied.
+
+**Deploy:** (deployment id in PROJECT_STATE) + production D1 settings updated via admin API (footer = real contact, menuSubcats + babies, categorySizes + babies).
+
 ## 2026-12-22 (b) — Header blink/jump fixed + full production verification with the client's password (customer journey + every admin section)
 
 **Task (client, in Bengali):** the site goes to production soon — not one feature may be broken, customers must never hit problems ordering; check the customer-facing pages too, not just the admin panel; **the header suddenly blinks and jumps — fix it deeply**; run manual tests over every file/feature, fix, commit with messages, push to GitHub and deploy to Cloudflare; don't leave work piled up in the sandbox. Admin password provided in chat.

@@ -10,11 +10,14 @@ export const BRANDS = [
   { slug: "tinytoes", name: "TinyToes", tagline: "Kids' favourites" },
 ];
 
+/* home category tiles are drawn (SVG, components/CategoryShowcase.jsx) since
+   2026-12-22 — no product photos, so no `img` key is needed here anymore */
 export const CATEGORIES = [
-  { slug: "men", name: "Men", img: `/img/products/c2d89fc1efdb2a11.png` },
-  { slug: "women", name: "Women", img: `/img/products/b6fda25f25ca226b.jpg` },
-  { slug: "boys", name: "Boys", img: `/img/products/02a8129432d768ed.jpg` },
-  { slug: "girls", name: "Girls", img: `/img/products/0496aa931a83db8d.jpg` },
+  { slug: "men", name: "Men" },
+  { slug: "women", name: "Women" },
+  { slug: "boys", name: "Boys" },
+  { slug: "girls", name: "Girls" },
+  { slug: "babies", name: "Babies" },
 ];
 
 let _id = 0;
@@ -525,11 +528,15 @@ export const PRODUCTS = [
   }),
 ];
 
+/* EU size charts (client ranges, 2026-12-09) — static fallback for shop
+   filters and mega-menu size lists when no admin chart is saved in D1.
+   `babies` added 2026-12-22 (client: "babies দের জন্যেও জুতা ase"). */
 export const CATEGORY_META = {
-  men: { name: "Men", sizes: [6, 7, 8, 9, 10, 11] },
-  women: { name: "Women", sizes: [3, 4, 5, 6, 7, 8] },
-  boys: { name: "Boys", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
-  girls: { name: "Girls", sizes: [1, 2, 3, 4, 5, 9, 10, 11, 12, 13] },
+  men: { name: "Men", sizes: [36, 37, 38, 39, 40, 41, 42, 43, 44] },
+  women: { name: "Women", sizes: [35, 36, 37, 38, 39, 40, 41, 42, 43, 44] },
+  boys: { name: "Boys", sizes: [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
+  girls: { name: "Girls", sizes: [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36] },
+  babies: { name: "Babies", sizes: [15, 16, 17, 18, 19, 20, 21, 22] },
 };
 
 export function getProduct(slug) {

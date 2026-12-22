@@ -36,10 +36,12 @@ export const DEFAULT_PROMOS = [
 ];
 
 export const DEFAULT_FOOTER = {
-  hotline: "09612-345678",
+  /* client's real store contact (2026-12-22): Shop #209, Finlay South City,
+     Bahaddarhat, Chattogram · 01607118509 — displayed as 01607-118509 */
+  hotline: "01607-118509",
   hours: "9am–8pm",
   email: "care@jxshoes.com",
-  address: "J.XSHOES Retail Ltd. (Demo)\nHouse 12, Road 5, Dhanmondi, Dhaka 1205",
+  address: "Shop No #209, 1st Floor\nFinlay South City, Bahaddarhat\nChattogram",
 };
 
 /* ── header navigation + mega-menu structure (admin-editable, audit follow-up) ──
@@ -59,6 +61,7 @@ export const DEFAULT_MENU_SUBCATS = {
   women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes"],
   boys: ["Sneakers", "Casual Shoes", "Sports Shoes", "School Shoes"],
   girls: ["Sandals", "School Shoes", "Sneakers"],
+  babies: ["Booties", "Soft-sole Shoes", "First Walkers"],
 };
 
 export const DEFAULT_MENU_COLORS = ["Black", "White", "Brown", "Blue", "Red", "Pink", "Grey", "Green", "Beige"];

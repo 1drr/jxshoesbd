@@ -9,7 +9,7 @@ import { cx, tk } from "@/lib/format";
 import { IconCart, IconHeart, IconUser, IconSearch, IconChevron, IconLocation, IconPhone, IconClock, IconTrending, IconX } from "./Icons";
 import { BRANDS as STATIC_BRANDS, CATEGORY_META } from "@/data/products";
 import { useCatalog } from "@/lib/catalog";
-import { useSite, DEFAULT_PROMOS, DEFAULT_NAV_ITEMS, DEFAULT_MENU_SUBCATS, DEFAULT_MENU_COLORS } from "@/lib/site";
+import { useSite, DEFAULT_PROMOS, DEFAULT_NAV_ITEMS, DEFAULT_MENU_SUBCATS, DEFAULT_MENU_COLORS, DEFAULT_FOOTER } from "@/lib/site";
 
 /* ── mega menu data: admin-editable (audit follow-up) ──
    Nav items, dropdown column lists and the By Color list come from D1 settings
@@ -317,9 +317,9 @@ function MegaPanel({ item, pathname }) {
   }
 
   if (item.key === "kids") {
-    const boys = subsFor("boys"), girls = subsFor("girls");
+    const boys = subsFor("boys"), girls = subsFor("girls"), babies = subsFor("babies");
     /* kids brands: derive from the live catalog + admin brand list (fallback keeps the old trio) */
-    const kidsBrands = BRANDS.filter((b) => products.some((p) => (p.category === "boys" || p.category === "girls") && p.brand === b.name)).map((b) => b.name);
+    const kidsBrands = BRANDS.filter((b) => products.some((p) => (p.category === "boys" || p.category === "girls" || p.category === "babies") && p.brand === b.name)).map((b) => b.name);
     const brandList = kidsBrands.length ? kidsBrands : ["TinyToes", "StepMax", "UrbanAce"];
     const boysCard = boys.find((s) => s === "School Shoes") || boys[0];
     const girlsCard = girls.find((s) => s === "Sneakers") || girls[0];
@@ -327,6 +327,7 @@ function MegaPanel({ item, pathname }) {
       <div className="grid grid-cols-12 gap-6 px-8 py-8">
         <div className="col-span-2"><MegaCol title="Boys">{boys.map((s) => <MegaLink key={s} href={`/shop/boys${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2"><MegaCol title="Girls">{girls.map((s) => <MegaLink key={s} href={`/shop/girls${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
+        <div className="col-span-2"><MegaCol title="Babies">{babies.map((s) => <MegaLink key={s} href={`/shop/babies${qs("sub", s)}`}>{s}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2"><MegaCol title="Brands">{brandList.map((b) => <MegaLink key={b} href={`/shop${qs("brand", b)}`}>{b}</MegaLink>)}</MegaCol></div>
         <div className="col-span-2">
           <MegaCol title="By Size">
@@ -339,9 +340,8 @@ function MegaPanel({ item, pathname }) {
             </div>
           </MegaCol>
         </div>
-        <div className="col-span-4 grid grid-cols-2 content-start gap-4">
+        <div className="col-span-2 grid content-start gap-4">
           {boysCard && <FeatureCard img={imgFor(products, "boys", boysCard)} label={boysCard} href={`/shop/boys${qs("sub", boysCard)}`} />}
-          {girlsCard && <FeatureCard img={imgFor(products, "girls", girlsCard)} label={girlsCard} href={`/shop/girls${qs("sub", girlsCard)}`} />}
         </div>
       </div>
     );
@@ -495,8 +495,8 @@ export default function Header() {
               <p key={promo} className="animate-fade-in py-2.5 text-center">{PROMO_LIST[promo]}</p>
               <button onClick={() => setPromo((v) => (v + 1) % PROMO_LIST.length)} aria-label="Next offer" className="px-1 text-white/60 transition hover:text-white">›</button>
             </div>
-            <a href={`tel:${(footer?.hotline || "09612345678").replace(/[^0-9+]/g, "")}`} className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
-              <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>{footer?.hotline || "09612-345678"}
+            <a href={`tel:${(footer?.hotline || DEFAULT_FOOTER.hotline).replace(/[^0-9+]/g, "")}`} className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
+              <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>{footer?.hotline || DEFAULT_FOOTER.hotline}
             </a>
           </div>
         </div>
@@ -688,12 +688,16 @@ export default function Header() {
             </Link>
           </div>
 
+          {/* contact block — admin-controlled (Storefront → Footer & contact
+              info), same source as the footer: hotline, hours, address */}
           <div className="space-y-2 border-t border-neutral-100 px-5 py-4 text-[13px] text-neutral-600">
-            <a href="tel:09612345678" className="flex items-center gap-2.5 font-semibold text-neutral-800">
-              <IconPhone className="h-4 w-4 text-red-700" /> 09612-345678 <span className="text-[11px] font-normal text-neutral-400">9AM–8PM</span>
+            <a href={`tel:${(footer?.hotline || DEFAULT_FOOTER.hotline).replace(/[^0-9+]/g, "")}`} className="flex items-center gap-2.5 font-semibold text-neutral-800">
+              <IconPhone className="h-4 w-4 shrink-0 text-red-700" /> {footer?.hotline || DEFAULT_FOOTER.hotline}
+              <span className="text-[11px] font-normal text-neutral-400">{footer?.hours || DEFAULT_FOOTER.hours}</span>
             </a>
-            <p className="flex items-center gap-2.5">
-              <IconLocation className="h-4 w-4 text-red-700" /> Dhanmondi, Dhaka 1205
+            <p className="flex items-start gap-2.5">
+              <IconLocation className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+              <span className="leading-snug">{(footer?.address || DEFAULT_FOOTER.address).split("\n").map((s) => s.trim()).filter(Boolean).slice(-1)[0]}</span>
             </p>
           </div>
         </aside>

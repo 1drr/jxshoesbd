@@ -68,11 +68,17 @@ export default function DashboardAdmin({ goTo }) {
             {last7.map((d) => (
               <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                 <div className="flex w-full flex-1 items-end">
-                  <div
-                    className={`w-full rounded-t-md transition-all ${d.amt ? "bg-red-700/80" : "bg-neutral-200"}`}
-                    style={{ height: d.amt ? `${Math.max(6, (d.amt / maxDay) * 100)}%` : "6px" }}
-                    title={`${d.n} orders · ${tk(d.amt)}`}
-                  />
+                  {d.amt ? (
+                    <div
+                      className="w-full rounded-t-md bg-red-700/80 transition-all"
+                      style={{ height: `${Math.max(6, (d.amt / maxDay) * 100)}%` }}
+                      title={`${d.n} orders · ${tk(d.amt)}`}
+                    />
+                  ) : (
+                    /* zero-day: a small dot reads as "no orders" instead of a
+                       flat gray sliver that looks like a broken bar */
+                    <span className="mx-auto mb-1.5 h-1.5 w-1.5 rounded-full bg-neutral-300" title="0 orders" />
+                  )}
                 </div>
                 <span className="text-[10px] text-neutral-400">{d.day?.slice(5)}</span>
               </div>

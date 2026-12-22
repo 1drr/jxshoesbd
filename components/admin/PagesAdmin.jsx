@@ -78,8 +78,8 @@ export default function PagesAdmin() {
            so the admin always edits what the storefront actually shows */
         setNavItems(settings.navItems?.length ? settings.navItems : DEFAULT_NAV_ITEMS);
         const sc = settings.menuSubcats || {};
-        const group = (g) => (sc[g]?.length ? sc[g] : DEFAULT_MENU_SUBCATS[g]);
-        setSubcats({ men: group("men").join("\n"), women: group("women").join("\n"), boys: group("boys").join("\n"), girls: group("girls").join("\n") });
+        const group = (g) => (sc[g]?.length ? sc[g] : DEFAULT_MENU_SUBCATS[g] || []);
+        setSubcats({ men: group("men").join("\n"), women: group("women").join("\n"), boys: group("boys").join("\n"), girls: group("girls").join("\n"), babies: group("babies").join("\n") });
         setColors((settings.menuColors?.length ? settings.menuColors : DEFAULT_MENU_COLORS).join("\n"));
 
         const a = settings.pageAbout;
@@ -226,10 +226,11 @@ export default function PagesAdmin() {
             ["women", "Women — All Shoes column"],
             ["boys", "Kids — Boys column"],
             ["girls", "Kids — Girls column"],
+            ["babies", "Kids — Babies column"],
           ].map(([g, label]) => (
             <label key={g} className="block">
               <span className="text-xs font-bold text-neutral-500">{label}</span>
-              <textarea rows={5} value={subcats[g]} onChange={(e) => setSubcats((prev) => ({ ...prev, [g]: e.target.value }))}
+              <textarea rows={5} value={subcats[g] || ""} onChange={(e) => setSubcats((prev) => ({ ...prev, [g]: e.target.value }))}
                 aria-label={`${g} subcategories`} className={inputCls} />
             </label>
           ))}
@@ -243,7 +244,7 @@ export default function PagesAdmin() {
         <SaveButton
           busy={busy} label="Save menu columns" saved={saved === "menu"}
           onClick={() => saveEntries({
-            menuSubcats: { men: lines(subcats.men), women: lines(subcats.women), boys: lines(subcats.boys), girls: lines(subcats.girls) },
+            menuSubcats: { men: lines(subcats.men), women: lines(subcats.women), boys: lines(subcats.boys), girls: lines(subcats.girls), babies: lines(subcats.babies) },
             menuColors: lines(colors),
           }, "menu")}
         />

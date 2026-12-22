@@ -53,13 +53,13 @@ export default function OrdersAdmin() {
 
   return (
     <div className="space-y-4">
-      {/* filters */}
-      <div className="flex flex-wrap gap-2">
+      {/* filters — horizontal scroll on phones instead of wrapping */}
+      <div className="hscroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
         {["all", "pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
               filter === s ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400"
             }`}
           >

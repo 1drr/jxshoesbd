@@ -49,9 +49,10 @@ const rows = PRODUCTS.map((p) => {
   return `(${p.id}, '${esc(p.slug)}', '${esc(p.name)}', '${esc(p.brand)}', '${esc(p.category)}', '${esc(p.subcategory)}', ${Math.round(p.price)}, ${p.oldPrice ? Math.round(p.oldPrice) : "NULL"}, ${p.badge ? `'${esc(p.badge)}'` : "NULL"}, ${Number(p.rating) || 4.2}, ${Math.round(p.ratingCount) || 0}, ${J(p.sizes || [])}, ${J(colors)}, ${J(variants)}, ${J(images)}, '${esc(p.description || "")}', ${J(p.features || [])}, ${p.active === false ? 0 : 1}, ${Math.round(p.sortOrder) || 0})`;
 });
 
-/* settings baseline: the client's EU size ranges (2026-12-09) + shipping */
+/* settings baseline: the client's EU size ranges (2026-12-09; babies added
+   2026-12-22) + shipping */
 const settings = {
-  categorySizes: { men: [36, 37, 38, 39, 40, 41, 42, 43, 44], women: [35, 36, 37, 38, 39, 40, 41, 42, 43, 44], boys: Array.from({ length: 26 }, (_, i) => 15 + i), girls: Array.from({ length: 22 }, (_, i) => 15 + i) },
+  categorySizes: { men: [36, 37, 38, 39, 40, 41, 42, 43, 44], women: [35, 36, 37, 38, 39, 40, 41, 42, 43, 44], boys: Array.from({ length: 26 }, (_, i) => 15 + i), girls: Array.from({ length: 22 }, (_, i) => 15 + i), babies: Array.from({ length: 8 }, (_, i) => 15 + i) },
   shipping: { dhaka: 60, outside: 120, freeOver: 2000 },
 };
 

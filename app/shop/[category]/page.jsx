@@ -16,8 +16,10 @@ export async function generateMetadata({ params }) {
 
   const focus = category === "boys" || category === "girls"
     ? "school and play shoes"
+    : category === "babies"
+    ? "soft-sole booties and first walkers"
     : "formal, casual and sports shoes";
-  /* possessive: Men's / Women's but Girls' / Boys' (plural ends in s) */
+  /* possessive: Men's / Women's but Girls' / Boys' / Babies' (plural ends in s) */
   const possessive = meta.name.endsWith("s") ? `${meta.name}'` : `${meta.name}'s`;
 
   return {
@@ -32,9 +34,11 @@ export default async function CategoryPage({ params }) {
   const meta = CATEGORY_META[category];
   if (!meta) notFound();
 
+  /* possessive for the visible heading too (H1 used to read "Boys's Shoes") */
+  const possessive = meta.name.endsWith("s") ? `${meta.name}'` : `${meta.name}'s`;
   return (
     <Suspense>
-      <ShopClient categorySlug={category} title={`${meta.name}'s Shoes`} />
+      <ShopClient categorySlug={category} title={`${possessive} Shoes`} />
     </Suspense>
   );
 }

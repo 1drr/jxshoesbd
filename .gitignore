@@ -20,3 +20,4 @@ nohup.out
 .dev.vars
 .dev/
 .wrangler/
+__pycache__/

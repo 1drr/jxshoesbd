@@ -48,7 +48,11 @@ console.log("\n■ STOREFRONT");
 {
   /* fresh slate for the per-IP order throttle (5 orders / 10 min) — the suite
      itself posts 3 orders per run, so back-to-back runs would trip it */
-  try { execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM order_attempts; DELETE FROM login_attempts'", { cwd: ".", stdio: "ignore" }); } catch { /* local only */ }
+  try {
+    /* also remove leftover "(Copy)" drafts from crashed earlier runs — a stale
+       hidden copy in row 1 breaks the a3 toggle checks */
+    execSync("npx wrangler d1 execute jxshoes-db --local --command \"DELETE FROM order_attempts; DELETE FROM login_attempts; DELETE FROM products WHERE name LIKE '%(Copy)%'\"", { cwd: ".", stdio: "ignore" });
+  } catch { /* local only */ }
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   FONT_BLOCK(ctx);
   const page = await ctx.newPage();
@@ -89,6 +93,36 @@ console.log("\n■ STOREFRONT");
   check("s3 mega menu opens on hover", megaVisible);
   await page.locator('[role="dialog"], a:has-text("Formal Shoes")').first().click();
   await page.waitForTimeout(800);
+  await page.mouse.move(600, 600); // pointer off the nav — close the mega panel
+
+  // s3b kids mega menu carries the Babies column (added 2026-12-22)
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.hover("nav a:has-text('Kids')");
+  await page.waitForTimeout(400);
+  const babiesCol = await page.locator("text=Booties").first().isVisible().catch(() => false);
+  check("s3b kids mega menu has Babies column", babiesCol);
+  await page.mouse.move(600, 600); // pointer off the nav — close the mega panel
+
+  // s3c home category tiles: all five, icons loaded (2026-12-22 redesign)
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(800);
+  {
+    const tiles = page.locator("section a[aria-label^='Shop ']");
+    const n = await tiles.count();
+    let iconsOk = true, babiesTile = false;
+    for (let i = 0; i < n; i++) {
+      const t = tiles.nth(i);
+      const img = t.locator("img");
+      if (!(await img.count())) { iconsOk = false; break; }
+      if ((await t.getAttribute("aria-label")).startsWith("Shop Babies'")) babiesTile = true;
+    }
+    check("s3c category tiles: 5 tiles with icons (incl. Babies)", n === 5 && iconsOk && babiesTile, `${n} tiles`);
+    const babiesImg = await page.evaluate(async () => {
+      const r = await fetch("/img/categories/babies.png");
+      return r.status;
+    });
+    check("s3c babies icon asset serves", babiesImg === 200, String(babiesImg));
+  }
 
   // s4 shop filters
   await page.goto(BASE + "/shop", { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -176,7 +210,7 @@ console.log("\n■ STOREFRONT");
   FONT_BLOCK(mctx);
   const mp = await mctx.newPage();
   mp.on("pageerror", (e) => errors.push("mobile pageerror: " + e.message));
-  for (const route of ["/", "/shop", "/product/stepmax-air-runner", "/cart", "/admin"]) {
+  for (const route of ["/", "/shop", "/shop/babies", "/product/stepmax-air-runner", "/cart", "/admin"]) {
     await mp.goto(BASE + route, { waitUntil: "domcontentloaded", timeout: 60000 });
     await mp.waitForTimeout(1500);
     const ov = await mp.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, 0));
@@ -381,12 +415,12 @@ console.log("\n■ ADMIN PANEL");
   // a5 duplicate
   await page.locator("input[placeholder='Search products…']").fill("StepMax Air");
   await page.waitForTimeout(400);
-  await page.locator("table tbody tr").first().locator("button:has-text('Duplicate')").click();
+  await page.locator("table tbody tr").first().locator("button[aria-label^='Duplicate']").click();
   await page.waitForTimeout(1500);
   await page.locator("input[placeholder='Search products…']").fill("(Copy)");
   await page.waitForTimeout(400);
   check("a5 duplicate created (hidden draft)", (await page.locator("table tbody tr").count()) === 1);
-  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+  await page.locator("table tbody tr").first().locator("button[aria-label^='Delete']").click();
   await page.waitForTimeout(400);
   await page.locator('div[role="dialog"] button:has-text("Delete")').click(); // confirm dialog
   await page.waitForTimeout(1200);
@@ -437,7 +471,7 @@ console.log("\n■ ADMIN PANEL");
     const p = d.products.find((x) => x.slug === slug);
     return p ? (p.variants?.[0]?.images?.[0] || "").replace("/api/img/", "") : null;
   }, newSlug);
-  await page.locator("table tbody tr").first().locator("button:has-text('Delete')").click();
+  await page.locator("table tbody tr").first().locator("button[aria-label^='Delete']").click();
   await page.waitForTimeout(300);
   await page.locator('div[role="dialog"] button:has-text("Delete")').click();
   await page.waitForTimeout(1200);
@@ -455,7 +489,7 @@ console.log("\n■ ADMIN PANEL");
   check("a8 both real orders present", await page.locator(`text=${globalThis.order1}`).first().isVisible() && await page.locator(`text=${globalThis.order2}`).first().isVisible());
   // status lifecycle on order1: pending → confirmed → shipped → delivered
   const row1 = page.locator("tr", { hasText: globalThis.order1 });
-  await row1.locator("button:has-text('View')").click();
+  await row1.locator("button[aria-label^='View'], button:has-text('View')").first().click();
   await page.waitForTimeout(600);
   await page.screenshot({ path: SHOTS + "/admin-order-drawer.png" });
   for (const [btn, label] of [["Confirm order", "confirmed"], ["Mark shipped", "shipped"], ["Mark delivered", "delivered"]]) {
@@ -508,7 +542,7 @@ console.log("\n■ ADMIN PANEL");
   await page.waitForTimeout(1000);
   if (throwNo) {
     const throwRow = page.locator("tr", { hasText: throwNo });
-    await throwRow.locator("button:has-text('View')").click();
+    await throwRow.locator("button[aria-label^='View'], button:has-text('View')").first().click();
     await page.waitForTimeout(500);
     await page.locator("button:has-text('Delete order permanently')").click();
     await page.waitForTimeout(300);
@@ -668,6 +702,13 @@ console.log("\n■ ADMIN PANEL");
   check("a11c unknown /api/pages slug → 404", bogus === 404, `${bogus}`);
 
   // a11c restore demo-clean content
+  await page.locator("button:has-text('Storefront')").first().click();
+  await page.waitForTimeout(1200);
+  await page.locator("label:has-text('Hotline *') input").fill("01607-118509");
+  await page.locator("button", { hasText: /^Save footer$/ }).click();
+  await page.waitForTimeout(1000);
+  await page.locator("button:has-text('Pages')").first().click();
+  await page.waitForTimeout(1000);
   await page.locator("input[aria-label='terms section 1 title']").fill("1. About these terms");
   await page.locator("button:has-text('Save terms page')").click();
   await page.waitForTimeout(1000);

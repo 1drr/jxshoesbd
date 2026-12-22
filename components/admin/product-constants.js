@@ -7,9 +7,10 @@ export const CATEGORIES = {
   women: ["Heels", "Sandals", "Casual Shoes", "Sports Shoes", "Flats"],
   boys: ["School Shoes", "Sneakers", "Casual Shoes", "Sports Shoes"],
   girls: ["School Shoes", "Sandals", "Sneakers"],
+  babies: ["Booties", "Soft-sole Shoes", "First Walkers", "Baby Sandals"],
 };
 
-export const CAT_LABEL = { men: "Men", women: "Women", boys: "Boys", girls: "Girls" };
+export const CAT_LABEL = { men: "Men", women: "Women", boys: "Boys", girls: "Girls", babies: "Babies" };
 
 export const BADGES = [
   { value: "", label: "No badge" },

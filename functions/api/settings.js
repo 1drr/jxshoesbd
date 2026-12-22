@@ -148,7 +148,7 @@ function validateNavItems(list) {
 function validateMenuSubcats(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return "Menu subcategory config is required";
   for (const [group, arr] of Object.entries(obj)) {
-    if (!["men", "women", "boys", "girls"].includes(group)) return `Unknown menu group: ${group}`;
+    if (!["men", "women", "boys", "girls", "babies"].includes(group)) return `Unknown menu group: ${group}`;
     if (!Array.isArray(arr) || arr.length > 12) return `${group}: list up to 12 subcategories`;
     if (arr.some((s) => !isStr(s, 40))) return `${group}: every entry must be 1–40 chars`;
   }

@@ -466,7 +466,7 @@ export default function ProductNewAdmin({ goTo }) {
 
             {/* category tiles */}
             <p className="mt-4 text-xs font-bold text-neutral-500">Category *</p>
-            <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {Object.keys(CATEGORIES).map((c) => (
                 <button key={c} type="button" onClick={() => set({ category: c, subcategory: CATEGORIES[c][0] })}
                   className={cx(
