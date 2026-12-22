@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-22 (c) — category tiles redesigned as a matched AI-generated icon family + **Babies category added everywhere** (route/shop/mega menu/admin/sitemap, EU 15–22) + real store contact live everywhere (Shop #209 Finlay South City, Chattogram · 01607-118509; admin-editable from Storefront → Footer) + admin panel redesign (grouped nav shell, login show-password + case-sensitivity errors, mobile-safe responsive toolbars) + settings API babies fix; e2e 111/111 ×3; PUSHED + DEPLOYED (id in deployment.md)
+**Last updated:** 2026-12-22 (c) — category tiles redesigned as a matched AI-generated icon family + **Babies category added everywhere** (route/shop/mega menu/admin/sitemap, EU 15–22) + real store contact live everywhere (Shop #209 Finlay South City, Chattogram · 01607-118509; admin-editable from Storefront → Footer) + admin panel redesign (grouped nav shell, login show-password + case-sensitivity errors, mobile-safe responsive toolbars) + settings API babies fix; e2e 111/111 ×3; PUSHED (`83c311c..ee65be9`) + DEPLOYED (`0069be98`); prod-verify 33/33 + customer journey 29/29 on jxshoesbd.com
 
 ## Done
 

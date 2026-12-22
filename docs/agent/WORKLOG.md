@@ -25,7 +25,7 @@
 
 **Verification:** e2e **111/111 (×3 runs, 0 console errors)** — +4 checks (s3b kids mega Babies column, s3c five tiles + icon asset, m-resp /shop/babies). e2e suite start now also purges leftover "(Copy)" drafts from crashed runs; icon-button selectors updated (aria-label). VLM design review of login/dashboard/products: **8/10 "looks like a real product, not a template"**; its top-3 fixes (action soup, zero-chart, toolbar divider) applied.
 
-**Deploy:** (deployment id in PROJECT_STATE) + production D1 settings updated via admin API (footer = real contact, menuSubcats + babies, categorySizes + babies).
+**Deploy:** pushed `main` (`83c311c..ee65be9`) → deployed **`0069be98`**; production D1 settings merged via `scripts/prod-settings-babies.mjs` (menuSubcats + babies, categorySizes + babies EU 15–22; footer needs no row — the code default now carries the real contact). Production verification: **prod-verify 33/33** (2 browser-level checks skipped under the fresh sandbox — covered by the journey), **customer journey 29/29, 0 console errors**, header CLS bounce 0.000001, live checks: real contact on header strip/footer/mobile drawer, all five icon assets 200, /shop/babies 200 with the fixed possessive, served bundle == deployment. Final prod state: 0 products / 0 orders / 0 customers / 7 settings rows (client baseline + babies), R2 unchanged.
 
 ## 2026-12-22 (b) — Header blink/jump fixed + full production verification with the client's password (customer journey + every admin section)
 
