@@ -105,23 +105,45 @@ function collectHosts(html) {
 /* ─────────────────────────── PUBLIC CHECKS ─────────────────────────── */
 console.log("\n■ PUBLIC");
 
-const routes = ["", "shop", "shop/men", "shop/boys", "product/regalstep-oxford-formal-shoe",
+/* fetch the catalog FIRST — since 2026-12-22 the live D1 catalog is the
+   source of truth and may legitimately be EMPTY (client deleted the demo
+   products); the checks below follow whatever the catalog actually says */
+const cat = await req("/api/products");
+const liveProducts = cat.data?.products || [];
+
+const routes = ["", "shop", "shop/men", "shop/boys",
   "cart", "login", "register", "about", "terms", "privacy", "wishlist", "search"];
 let routeFails = [];
 for (const r of routes) {
   const res = await fetch(`${BASE}/${r}`, { redirect: "follow" });
   if (res.status !== 200) routeFails.push(`/${r}:${res.status}`);
 }
-check("all 13 public routes 200", routeFails.length === 0, routeFails.join(" "));
+check("all 12 public routes 200", routeFails.length === 0, routeFails.join(" "));
+
+/* product pages are gatekeeper-driven (functions/product/[slug].js): an
+   ACTIVE slug must serve a page (200 prerendered shell or 302 to the live
+   renderer); a slug NOT in D1 must 404 instantly — that is the 2026-12-22
+   delete-fix working, not a broken route */
+{
+  const activeSlug = liveProducts[0]?.slug;
+  let activeOk = true, activeInfo = "skipped (no active products)";
+  if (activeSlug) {
+    const res = await fetch(`${BASE}/product/${activeSlug}`, { redirect: "manual" });
+    activeOk = res.status === 200 || res.status === 302;
+    activeInfo = `${res.status}`;
+  }
+  const goneRes = await fetch(`${BASE}/product/regalstep-oxford-formal-shoe`, { redirect: "manual" });
+  check("product pages: active slug serves, deleted demo slug 404s", activeOk && goneRes.status === 404, `active:${activeInfo} deleted:${goneRes.status}`);
+}
 
 const nf = await fetch(`${BASE}/route-that-does-not-exist`);
 check("unknown route → 404", nf.status === 404, `${nf.status}`);
 
-const cat = await req("/api/products");
 check("/api/products live:true", cat.data?.live === true);
-/* client edits the catalog daily — floor is a health bound, not a fixed count */
-check("catalog has a healthy number of active products", (cat.data?.products?.length || 0) >= 20, `${cat.data?.products?.length}`);
-const nonR2 = (cat.data?.products || []).filter((p) => (p.images || []).some((u) => !u.startsWith("/api/img/"))).length;
+/* empty is a legitimate state (the client curates the catalog from the
+   admin panel); healthy = live API answered with a well-formed list */
+check("catalog answered live (may be empty while client curates)", cat.data?.live === true && Array.isArray(liveProducts), `${liveProducts.length} products`);
+const nonR2 = liveProducts.filter((p) => (p.images || []).some((u) => !u.startsWith("/api/img/"))).length;
 check("all product images served from own R2 (/api/img)", nonR2 === 0, `${nonR2} off-R2`);
 
 const cfg = await req("/api/config");
@@ -137,8 +159,12 @@ check("/api/pages/bogus → 404", pageBogus.status === 404, `${pageBogus.status}
 
 const sm = await fetch(`${BASE}/sitemap.xml`);
 const smText = await sm.text();
-const firstLiveSlug = cat.data?.products?.[0]?.slug;
-check("/sitemap.xml 200 + first live product listed", sm.status === 200 && !!firstLiveSlug && smText.includes(firstLiveSlug), `${sm.status} (${firstLiveSlug})`);
+/* the sitemap is D1-driven: it must list EXACTLY the live products — every
+   active slug present, no deleted demo slugs, and none listed when empty */
+const smProductSlugs = [...smText.matchAll(/<loc>[^<]*\/product\/([a-z0-9-]+)<\/loc>/g)].map((m) => m[1]);
+const liveSlugs = liveProducts.map((p) => p.slug);
+const smExact = liveSlugs.every((s) => smProductSlugs.includes(s)) && smProductSlugs.every((s) => liveSlugs.includes(s));
+check("/sitemap.xml 200 + product URLs match the live catalog exactly", sm.status === 200 && smExact, `${sm.status} (${smProductSlugs.length} urls, ${liveSlugs.length} live)`);
 
 const unauth = await req("/api/settings", { method: "PUT", body: {}, admin: false });
 check("admin settings write w/o session → 401", unauth.status === 401, `${unauth.status}`);

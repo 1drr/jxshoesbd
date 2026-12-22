@@ -66,6 +66,33 @@ PROD_BASE=https://jx.mishu.dev PROD_ADMIN_PW='…' node scripts/prod-verify.mjs 
 New-build markers: `/api/pages/terms` 200 and `/api/config` containing `navItems` — both
 404/absent on builds older than 2026-12-08 (e).
 
+Since 2026-12-22 the checks are empty-catalog-aware: the live D1 catalog is the source of
+truth, so **0 active products is a legitimate state** (client curating) — the product-page
+check asserts the gatekeeper rule (active slug serves, deleted slug 404s) and the sitemap
+check asserts its product URL set matches the live catalog exactly.
+
+### Deeper production checks (all clean up after themselves)
+
+```bash
+# full customer + admin journey in a real browser, on production:
+# admin publishes a test product → guest checkout (cart → COD order → totals) →
+# registered-customer checkout (prefilled, order on dashboard) → every admin
+# section renders → order lifecycle → deletes orders/customer/product/R2 image
+PROD_ADMIN_PW='…' NODE_PATH=$(npm root -g) node scripts/prod-customer-journey.mjs
+
+# header layout-shift / scroll behavior probe (CLS at load, scroll steps,
+# threshold-bounce oscillation check — the 2026-12-22 header fix metrics)
+NODE_PATH=$(npm root -g) node scripts/measure-header-cls.mjs [base-url]
+
+# password-less admin→live proof via a throwaway Pages project that shares the
+# production D1/R2 (own test ADMIN_HASH; project deleted afterwards) — for
+# future agents when the client password is NOT available
+CF_API_TOKEN=… CF_ACCOUNT_ID=… TEST_ADMIN_PW='…' node scripts/prod-admin-cycle.mjs
+```
+
+Custom-domain propagation after `wrangler pages deploy` can take ~2 minutes — compare the
+served JS bundle hash against the deployment URL before concluding a deploy didn't land.
+
 ## Local preview with FULL functionality (recommended for audits)
 
 Plain `next dev` serves the storefront only — Pages Functions do NOT run under Next.js, so

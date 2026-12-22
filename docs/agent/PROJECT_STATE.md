@@ -1,30 +1,31 @@
 # Project State
 
-**Last updated:** 2026-12-09 (a) — size charts set to the client's EU ranges (men 36–44, women 35–44, boys 15–40, girls 15–36) + From→To range setter in admin Settings; storefront chart-shape bug fixed; PUSHED (`60592f9..4d97895`) + DEPLOYED (`61b20dd2`); production D1 categorySizes updated remotely; prod-verify 12/12
+**Last updated:** 2026-12-22 (b) — header blink/jump fixed (measured CLS 2.79→0.009 local, 3.64→0.000004 prod); 2026-12-22 (a) made the live D1 catalog the single source of truth (admin deletions reflect instantly, deleted product pages 404 via the D1 gatekeeper); production fully verified with the client's password: prod-verify 35/35, customer journey 29/29 (guest + account order + every admin section + cleanup); R2 bucket 0 objects / 0 orphans; PUSHED (`0cd4132..0b74322`) + DEPLOYED (`dd4be0d9`, then `f35dbf5d`)
 
 ## Done
 
-- Everything through 2026-12-08 (i) (SEO brand pass, deployed `ef15192b`, prod-verify 12/12).
-- **2026-12-09 (a): category size charts to the client's ranges** (WORKLOG 2026-12-09 (a), branch `agent/sizes-20261209`): admin Settings got From/To + "Set range" per category (plus chips + half-size add); D1 `settings.categorySizes` = men `[36…44]`, women `[35…44]`, boys `[15…40]`, girls `[15…36]` (local + production via `wrangler d1 execute --remote`); fixed the latent shape bug where admin-saved arrays never reached the shop filter / mega menu (`lib/catalog.jsx` normalization + `ShopClient`/`Header` consumers); size labels UK → EU; e2e drift fixes (Oxford product removed from prod by client → tests moved to `stepmax-air-runner`, counts data-driven, throttles reset per run). E2E **102/102 ×2**, 0 console errors.
-- **2026-12-08 (h): full migration to the new Cloudflare account + jxshoesbd.com** (WORKLOG 2026-12-08 (h)): Pages project **`jxshoesbd-com`** (env `SESSION_SECRET` + `ADMIN_HASH` from client password — hash-only, D1 `6636e25b` + R2 `jxshoes-assets` bound); data migrated 1:1 (32 products with ids preserved, 2 orders, categorySizes+shipping); **deployed `98b027ae`**; DNS apex+www proxied to `jxshoesbd-com.pages.dev`, custom domains active, **both hostnames 200**; R2 seeded 58/58 (boto3, immutable cache headers); `prod-verify.mjs` **34/34 on https://jxshoesbd.com incl. the FULL admin cycle with the client's password** (page override browser-rendered, nav/mega/footer save→restore, upload→product→live-in-browser→delete→R2 origin cleanup); guest order `JX-20261208-Q4JICW` PASS + cleanup verified; bucket pristine (58, 0 orphans). New tooling: `setup-pages-project.mjs`, `migrate-d1-old-to-new.mjs`, `seed-r2-remote.py`, `prod-order-test.mjs`, `r2-prune.py`.
-- **2026-12-08 (i): brand + SEO pass** (WORKLOG 2026-12-08 (i), branch `agent/discovery-20261208`, rebased onto the (h) migration): root metadata (title "JX Shoes" + template, OG/Twitter, metadataBase `https://jxshoesbd.com`, icons, manifest), favicon set from the separated runner mark (ico/pngs/apple-touch/PWA icons), OG image 1200×630 (`public/og/jxshoes-og.jpg`), per-page metadata incl. `generateMetadata` for product + category pages, indexing policy (noindex for login/cart/checkout/wishlist/search/account, admin stays noindex), `robots.txt`, footer "Store Admin Panel" link removed, sitemap/prod-verify base switched to `jxshoesbd.com`. No migration, schema, or admin-panel logic changes.
+- **2026-12-22 (b): header blink/jump fix + full production verification** (WORKLOG 2026-12-22 (b)): scroll-shrink header oscillated by itself (single 140px threshold + display:none cuts + scroll-anchoring feedback loop — the browser compensates scrollY by the header's ~96px height change); fixed with 150/30 hysteresis + grid-rows 1fr→0fr collapse animations + max-width pill collapse (logo glides). New tools: `measure-header-cls.mjs`, `prod-customer-journey.mjs` (full browser journey: guest + registered-customer checkout, every admin section, full cleanup — 29/29 local AND production, 0 console errors); `prod-verify.mjs` now empty-catalog-aware (35/35 with the client's password on jxshoesbd.com); 2 orphaned R2 jpgs pruned (bucket 0/0). e2e 107/107 ×2.
+- **2026-12-22 (a): live D1 catalog is the single source of truth** (WORKLOG 2026-12-22 (a)): the client's deleted demo products kept showing because `lib/catalog.jsx` fell back to the bundled demo catalog on an (legitimately empty) live list and `_routes.json` served the 42 prerendered demo pages forever. Fixed: catalog trusts live-empty answers (no demo flash, honest empty states), `functions/product/[slug].js` is a D1 gatekeeper for every `/product/*` (deleted → instant 404; active prerendered shell serves + hydrates to live data; new slugs → 302 query page), `RelatedProducts` renders from the live catalog, `seed-local-demo.mjs` seeds local D1. e2e 107/107 ×2 (+5 regression checks). Production admin-cycle first proven via a throwaway Pages project sharing prod D1/R2 (deleted afterwards).
+- Everything through 2026-12-09 (a) (size charts EU ranges, deployed `61b20dd2`, e2e 102/102 ×2).
 
 ## In progress / stopping point
 
-- Nothing mid-change. GitHub `main` = deployed code on project `jxshoesbd-com`. Production `jxshoesbd.com` catalog: 31 active products (client removed the Oxford), 2+ orders, R2 = 58 objects. `settings.categorySizes` = client's EU ranges (2026-12-09 (a)).
-- Credentials shared in chat (GitHub PAT, Cloudflare tokens, R2 keys) were used inline only and never stored — rotate them now that work is done.
+- Nothing mid-change. GitHub `main` (`0b74322`) = deployed code on `jxshoesbd-com` (`f35dbf5d`). Production `jxshoesbd.com` catalog: **0 active products — the client's own deletions; the storefront shows honest empty states** ("New collection coming soon"); D1 has 0 orders / 0 customers; R2 bucket 0 objects (all product images were cleaned by the delete flow, 2 pre-deletion orphans pruned); `settings` = client baseline (categorySizes EU ranges, shipping 60/120/2000, default nav/menu/footer/pages).
+- The client adds real products via the admin panel — each appears on the site instantly (verified live in the (b) journey).
+- Credentials shared in chat (GitHub PAT, Cloudflare token + account id, R2 S3 keys, admin password) were used inline only and never stored in the repo — **rotate them now**.
 
 ## Coverage ledger (§3.4)
 
 - 2026-12-08 (d): 126/126 files accounted (see WORKLOG (d)).
 - 2026-12-08 (h): see WORKLOG (h).
-- 2026-12-09 (a): 9 files changed (8 code/tooling + PROJECT_STATE), all read before/after edit; e2e changes limited to the test file (no product/save validation weakened); production D1 changed only in the `settings.categorySizes` row.
+- 2026-12-22 (a)+(b): all touched files read before/after edit (Header.jsx, lib/catalog.jsx, functions/product/[slug].js, gen-routes.mjs, _routes.json, ProductDetail.jsx, RelatedProducts.jsx (new), HomeSections.jsx, ShopClient.jsx, ProductCarousel.jsx, data/products.js, e2e-jx.mjs, prod-verify.mjs, prod-admin-cycle.mjs (new), prod-customer-journey.mjs (new), measure-header-cls.mjs (new), seed-local-demo.mjs (new)); production D1 mutated only via the real admin API (test rows created + deleted, admin_log kept) and verified back to its pre-test state.
 
 ## Open items (client decisions)
 
-- Existing products keep their own per-product size sets (e.g. older men's items still carry UK-style 6–11) — the category chart drives the editor options + shop filters; the client can re-save each product with the new EU sizes, or ask for a bulk data pass.
+- **Rotate the chat-shared credentials** (GitHub PAT, Cloudflare API token, R2 access keys, admin password) — standing Ops note, now more urgent since the password was shared in chat.
+- Catalog is empty by the client's own deletions — the next client step is adding real products via the admin panel (verified to appear instantly).
 - Low-priority placeholders: product "Size Guide" link + footer social icons are `href="#"`.
-- Rotate the chat-shared GitHub PAT + Cloudflare credentials after this push/deploy cycle (standing Ops note).
+- Known cosmetic note: load-phase CLS 0.011 comes from the hero caption area settling after images load (inside "good" < 0.1, below-header, untouched — see docs/design/sections/home-hero.md before changing it).
 
 ## Next
 
@@ -34,5 +35,7 @@
 
 - Canonical/OG/sitemap domain is `https://jxshoesbd.com` — keep `app/layout.jsx` metadataBase, `functions/sitemap.xml.js` BASE and `public/robots.txt` in sync; the old `jx.mishu.dev` / `jxshoesbd.pages.dev` belong to the old account.
 - Noindex/no-follow policy is now enforced per route via layout metadata — when adding new client-side pages, remember metadata must live in a server `layout.jsx` (client files cannot export it).
-- `app/product/(live)/` route group: the query-page `/product` is deliberately `noindex,follow`; prerendered `/product/[slug]` pages are indexable. Keep it that way.
-- `wrangler` is a devDependency; `next dev` has no Pages Functions; never run `npm run build` while `next dev` runs; `scripts/e2e-jx.mjs` is for the LOCAL preview only, never production.
+- `app/product/(live)/` route group: the query-page `/product` is deliberately `noindex,follow`; prerendered `/product/[slug]` pages are indexable **but only while their slug is active in D1** (the `functions/product/[slug].js` gatekeeper 404s deleted ones — keep that behavior).
+- `wrangler` is a devDependency; `next dev` has no Pages Functions; never run `npm run build` while `next dev` runs; `scripts/e2e-jx.mjs` is for the LOCAL preview only; `prod-verify.mjs` / `prod-customer-journey.mjs` are for production (they clean up after themselves).
+- Custom-domain propagation after `wrangler pages deploy` can take ~2 minutes — re-check before calling a deploy broken (hit the deployment URL to compare bundles).
+- Tailwind class conflicts: never put a base utility and its scrolled-state override in the same className pair (e.g. two `lg:grid-rows-*` values) — stylesheet order silently decides; keep both values in the conditional branch (2026-12-22 (b) lesson).
