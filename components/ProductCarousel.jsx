@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import ProductCard from "./ProductCard";
+import { CardSkeleton } from "./HomeSections";
 import { cx } from "@/lib/format";
 import { useCatalog } from "@/lib/catalog";
 import { IconArrowRight } from "./Icons";
@@ -16,13 +17,15 @@ const TABS = [
 export default function ProductCarousel() {
   const [tab, setTab] = useState("best");
   const scroller = useRef(null);
-  const { products: all } = useCatalog();
+  const { products: all, loaded } = useCatalog();
 
+  /* every tab empty (live catalog has no badges/ratings/discounts yet) → hide */
   const products = (() => {
     if (tab === "best") return all.filter((p) => p.badge === "best-seller");
     if (tab === "featured") return all.filter((p) => p.rating >= 4.5).slice(0, 10);
     return all.filter((p) => p.oldPrice);
   })();
+  if (loaded && all.length === 0) return null;
 
   function scrollBy(dir) {
     scroller.current?.scrollBy({ left: dir * scroller.current.clientWidth * 0.8, behavior: "smooth" });
@@ -74,11 +77,15 @@ export default function ProductCarousel() {
       </div>
 
       <div ref={scroller} className="hscroll mt-6 flex gap-5 overflow-x-auto pb-2">
-        {products.map((p) => (
-          <div key={p.id} className="w-[228px] shrink-0 sm:w-[262px]">
-            <ProductCard product={p} />
-          </div>
-        ))}
+        {!loaded
+          ? Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="w-[228px] shrink-0 sm:w-[262px]"><CardSkeleton /></div>
+            ))
+          : products.map((p) => (
+              <div key={p.id} className="w-[228px] shrink-0 sm:w-[262px]">
+                <ProductCard product={p} />
+              </div>
+            ))}
       </div>
     </section>
   );

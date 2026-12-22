@@ -536,11 +536,9 @@ export function getProduct(slug) {
   return PRODUCTS.find((p) => p.slug === slug);
 }
 
-export function getRelated(product, n = 4) {
-  return PRODUCTS.filter(
-    (p) => p.category === product.category && p.id !== product.id
-  ).slice(0, n);
-}
+/* getRelated removed 2026-12-22 — related products render from the live
+   catalog in components/RelatedProducts.jsx (deleted products must never be
+   recommended on prerendered pages). */
 
 export function discountPct(p) {
   if (!p.oldPrice || p.oldPrice <= p.price) return 0;

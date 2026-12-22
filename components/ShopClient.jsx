@@ -6,6 +6,7 @@ import { CATEGORY_META, discountPct } from "@/data/products";
 import { useCatalog } from "@/lib/catalog";
 import { useSite } from "@/lib/site";
 import ProductCard from "@/components/ProductCard";
+import { CardSkeleton, CatalogEmpty } from "@/components/HomeSections";
 import { cx } from "@/lib/format";
 
 const PRICE_BANDS = [
@@ -48,7 +49,7 @@ function Section({ title, children }) {
 
 export default function ShopClient({ categorySlug, title }) {
   const params = useSearchParams();
-  const { products: PRODUCTS, categorySizes } = useCatalog();
+  const { products: PRODUCTS, categorySizes, loaded } = useCatalog();
   const { brands: BRANDS } = useSite(); /* admin-controlled brand list (audit G-3) */
   const [cats, setCats] = useState(categorySlug ? [categorySlug] : []);
   const [subcats, setSubcats] = useState(params.get("sub") ? [params.get("sub")] : []);
@@ -243,7 +244,7 @@ export default function ShopClient({ categorySlug, title }) {
       <div className="mb-5">
         <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          {filtered.length} styles found
+          {loaded ? `${filtered.length} styles found` : "Loading styles…"}
         </p>
       </div>
 
@@ -287,7 +288,14 @@ export default function ShopClient({ categorySlug, title }) {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {!loaded ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}
+            </div>
+          ) : PRODUCTS.length === 0 ? (
+            /* live catalog is genuinely empty — not a filter problem */
+            <CatalogEmpty note="There are no products in the store yet — the new collection is being curated. Please check back soon." />
+          ) : filtered.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-12 text-center">
               <p className="text-lg font-bold text-neutral-900">No shoes match your filters</p>
               <p className="mt-1 text-sm text-neutral-500">Try removing some filters to see more results.</p>

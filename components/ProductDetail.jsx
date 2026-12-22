@@ -4,11 +4,35 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/catalog";
 import { tk, cx } from "@/lib/format";
 import { discountPct } from "@/data/products";
 import { IconHeart, IconStar, IconCart, IconReturn, IconTruck, IconShield } from "./Icons";
 
+/* Live hydration wrapper (2026-12-22). Prerendered /product/<slug> pages carry
+   build-time data for crawlers; in the browser the live D1 catalog is the
+   truth: edits render as soon as the catalog loads, and a product deleted
+   after this build shows a "no longer available" state instead of stale data. */
 export default function ProductDetail({ product }) {
+  const { products, live, loaded } = useCatalog();
+
+  if (live && loaded) {
+    const current = products.find((p) => p.slug === product.slug);
+    if (!current) {
+      return (
+        <div className="mx-auto max-w-xl px-4 py-20 text-center">
+          <p className="text-lg font-bold text-neutral-900">This product is no longer available</p>
+          <p className="mt-1 text-sm text-neutral-500">It may have been removed from the catalog.</p>
+          <Link href="/shop" className="mt-4 inline-block rounded-full bg-red-700 px-6 py-3 text-sm font-bold text-white">Browse shoes</Link>
+        </div>
+      );
+    }
+    return <ProductDetailInner key={`${current.id}-${current.slug}`} product={current} />;
+  }
+  return <ProductDetailInner product={product} />;
+}
+
+function ProductDetailInner({ product }) {
   const { addToCart, toggleWish, inWish } = useCart();
   const router = useRouter();
   const [imgIdx, setImgIdx] = useState(0);

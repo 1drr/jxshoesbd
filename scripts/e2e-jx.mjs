@@ -335,6 +335,27 @@ console.log("\n■ ADMIN PANEL");
   const pub2 = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.map((p) => p.slug));
   check("a3 toggle back restores product", pub2.includes(slugMatch));
 
+  /* a3d (2026-12-22): deleting a PRERENDERED demo product must 404 its page
+     instantly (the D1 gatekeeper) — the old behavior served the stale static
+     page forever. The row is POSTed back right after so later checks see it. */
+  {
+    const delSlug = "tinytoes-girls-everyday-sandal";
+    const res = await page.evaluate(async (slug) => {
+      const row = (await (await fetch("/api/products?all=1")).json()).products.find((p) => p.slug === slug);
+      if (!row) return { error: "row missing" };
+      const before = (await (await fetch("/api/products")).json()).products.length;
+      const del = await fetch(`/api/products/${row.id}`, { method: "DELETE", headers: { "X-Admin-CSRF": "1" } });
+      const after = (await (await fetch("/api/products")).json());
+      const page404 = (await fetch(`/product/${slug}`, { redirect: "manual" })).status;
+      const sitemap = await (await fetch("/sitemap.xml")).text();
+      const back = await fetch("/api/products", { method: "POST", headers: { "X-Admin-CSRF": "1", "Content-Type": "application/json" }, body: JSON.stringify(row) });
+      return { delOk: del.ok, before, after: after.products.length, live: after.live, page404, inSitemap: sitemap.includes(`/product/${slug}<`), restored: back.ok };
+    }, delSlug);
+    check("a3d deleted prerendered product → instant 404 + catalog/sitemap update + restore",
+      res.delOk && res.after === res.before - 1 && res.live === true && res.page404 === 404 && !res.inSitemap && res.restored,
+      JSON.stringify(res));
+  }
+
   // a4 edit product price (restore value read live — prod price may drift)
   const basePrice = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.find((p) => p.slug === "stepmax-air-runner")?.price);
   await page.locator("input[placeholder='Search products…']").fill("StepMax Air");
@@ -759,6 +780,45 @@ console.log("\n■ PUBLIC ORDER RATE LIMIT");
   check("public order rate limit 5/10min → 429", statuses[5] === 429, JSON.stringify(statuses));
   // cleanup rate-limit orders
   execSync("npx wrangler d1 execute jxshoes-db --local --command \"DELETE FROM orders WHERE customer_name='RL Test'; DELETE FROM customers WHERE name='RL Test'; DELETE FROM order_attempts;\" 2>/dev/null", { cwd: ".", stdio: "ignore" });
+  await ctx.close();
+}
+
+/* s14 (2026-12-22): a legitimately EMPTY live catalog (client deleted every
+   demo product) must render honest empty states everywhere — never fall back
+   to the bundled demo catalog, which was the original bug. Runs last so the
+   earlier checks keep their data; restores the catalog afterwards. */
+console.log("\n■ EMPTY LIVE CATALOG (2026-12-22 fix regression)");
+{
+  const ctx = await browser.newContext();
+  FONT_BLOCK(ctx);
+  const page = await ctx.newPage();
+  await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  const login = await page.evaluate(async (pw) => (await (await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })).ok), PW_ADMIN);
+  const snapshot = login ? await page.evaluate(async () => (await (await fetch("/api/products?all=1")).json()).products) : null;
+  await page.evaluate(async (rows) => { for (const r of rows) await fetch(`/api/products/${r.id}`, { method: "DELETE", headers: { "X-Admin-CSRF": "1" } }); }, snapshot || []);
+  await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 60000 });
+  const homeText = await page.evaluate(() => document.body.innerText);
+  /* .uppercase renders "NEW COLLECTION COMING SOON" — compare case-insensitively */
+  const homeLow = homeText.toLowerCase();
+  check("s14 home empty state, zero demo products",
+    homeLow.includes("new collection coming soon") && !homeText.includes("RegalStep") && !homeText.includes("StepMax"),
+    "demo leak or missing empty state");
+  await page.goto(BASE + "/shop", { waitUntil: "networkidle", timeout: 60000 });
+  const shopText = await page.evaluate(() => document.body.innerText);
+  check("s14 /shop empty state (not the filter-mismatch message)",
+    shopText.includes("no products in the store yet") && !shopText.includes("No shoes match your filters"), "");
+  const apiCount = await page.evaluate(async () => (await (await fetch("/api/products"))).json());
+  check("s14 api live-empty (0 products, live:true)", apiCount.products.length === 0 && apiCount.live === true, `count ${apiCount.products.length}, live ${apiCount.live}`);
+  const restored = await page.evaluate(async (rows) => {
+    let n = 0;
+    for (const r of rows) {
+      const res = await fetch("/api/products", { method: "POST", headers: { "X-Admin-CSRF": "1", "Content-Type": "application/json" }, body: JSON.stringify(r) });
+      if (res.ok) n++;
+    }
+    return n;
+  }, snapshot || []);
+  const finalCount = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.length);
+  check("s14 catalog restored", !!snapshot && restored === snapshot.length && finalCount === snapshot.length, `${restored}/${snapshot?.length}, final ${finalCount}`);
   await ctx.close();
 }
 

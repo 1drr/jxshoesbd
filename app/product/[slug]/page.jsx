@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import ProductDetail from "@/components/ProductDetail";
-import ProductCard from "@/components/ProductCard";
-import { getProduct, getRelated, PRODUCTS } from "@/data/products";
+import RelatedProducts from "@/components/RelatedProducts";
+import { getProduct, PRODUCTS } from "@/data/products";
 
 export const dynamicParams = false;
 
@@ -56,23 +56,12 @@ export default async function ProductPage({ params }) {
   const { slug } = await params;
   const product = getProduct(slug);
   if (!product) notFound();
-  const related = getRelated(product);
 
   return (
     <div className="pb-6">
       <ProductDetail product={product} />
-      {related.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-8">
-          <h2 className="mb-5 text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">
-            You May Also Like
-          </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* rendered from the live catalog — never recommends deleted products */}
+      <RelatedProducts slug={product.slug} category={product.category} subcategory={product.subcategory} />
     </div>
   );
 }
