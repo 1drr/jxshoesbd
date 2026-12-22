@@ -382,9 +382,17 @@ export default function Header() {
   const closeTimer = useRef(null);
   const PROMO_LIST = promos?.length ? promos : DEFAULT_PROMOS;
 
+  /* hysteresis with a gap WIDER than the header's own height change (~96px):
+     shrink past 150px, restore only near the top (< 30px). A narrow gap is
+     unstable because the browser's scroll anchoring compensates scrollY by
+     the header delta when it collapses/expands (measured: collapse at 141
+     pulled scrollY to 45) — with a small gap that flips the state back and
+     oscillates. This fixed the client-reported header "blink + jump"
+     (measured CLS 2.79 while bouncing the old single 140px threshold). */
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 140);
+    const onScroll = () => setScrolled((s) => (s ? window.scrollY > 30 : window.scrollY > 150));
     window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -464,8 +472,18 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-white" onMouseLeave={scheduleClose}>
-      {/* ── brand-red utility strip — always visible on mobile/tablet, desktop hides it on scroll ── */}
-      <div className={cx("hidden bg-[#ec1e24] text-white md:block", scrolled && "lg:hidden")}>
+      {/* ── brand-red utility strip — always visible on mobile/tablet, desktop
+          collapses smoothly on scroll (grid-rows 1fr→0fr + fade; the old
+          display:none cut jumped the page). NOTE: both grid-rows values live
+          in the conditional — putting the expanded one in the base string
+          creates a Tailwind class conflict decided by stylesheet order. ── */}
+      <div
+        className={cx(
+          "hidden bg-[#ec1e24] text-white transition-all duration-300 ease-in-out md:block lg:grid",
+          scrolled ? "lg:grid-rows-[0fr] lg:opacity-0 lg:invisible" : "lg:grid-rows-[1fr]"
+        )}
+      >
+        <div className="overflow-hidden">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 text-[11px] font-medium tracking-[0.06em]">
             <div className="flex items-center gap-5">
               <Link href="/account" className="flex items-center gap-1.5 whitespace-nowrap py-2.5 text-white/90 transition hover:text-white">
@@ -481,6 +499,7 @@ export default function Header() {
               <IconPhone className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Customer care: </span>{footer?.hotline || "09612-345678"}
             </a>
           </div>
+        </div>
       </div>
 
       {/* ── main bar: search trigger · logo · actions ── */}
@@ -509,21 +528,24 @@ export default function Header() {
               <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
             </button>
 
-            {/* desktop search trigger — wide bar in the default header, opens dialog */}
-            {!scrolled && (
-              <button
-                onClick={() => setSearchOpen(true)}
-                aria-haspopup="dialog"
-                aria-label="Search shoes, bags and more"
-                className="group hidden h-10 min-w-0 max-w-[340px] flex-1 items-center gap-3 rounded-full border border-neutral-200 bg-neutral-50 pr-2.5 pl-4 text-left transition hover:border-neutral-300 hover:bg-white hover:shadow-sm focus-visible:ring-2 focus-visible:ring-red-700/30 lg:flex"
-              >
-                <IconSearch className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:text-red-700" />
-                <span key={hint} className="animate-fade-in min-w-0 flex-1 truncate text-[13px] text-neutral-400">
-                  {SEARCH_HINTS[hint]}
-                </span>
-                <kbd className="shrink-0 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400">/</kbd>
-              </button>
-            )}
+            {/* desktop search trigger — wide pill in the default header; collapses
+                smoothly to the compact icon when scrolled (no unmount blink) */}
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-haspopup="dialog"
+              aria-label="Search shoes, bags and more"
+              aria-hidden={scrolled}
+              className={cx(
+                "group hidden h-10 min-w-0 max-w-[340px] flex-1 items-center gap-3 overflow-hidden rounded-full border border-neutral-200 bg-neutral-50 pr-2.5 pl-4 text-left transition-all duration-300 ease-in-out hover:border-neutral-300 hover:bg-white hover:shadow-sm focus-visible:ring-2 focus-visible:ring-red-700/30 lg:flex",
+                scrolled ? "lg:max-w-0 lg:border-transparent lg:opacity-0 lg:invisible lg:pointer-events-none" : ""
+              )}
+            >
+              <IconSearch className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:text-red-700" />
+              <span key={hint} className="animate-fade-in min-w-0 flex-1 truncate text-[13px] text-neutral-400">
+                {SEARCH_HINTS[hint]}
+              </span>
+              <kbd className="shrink-0 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400">/</kbd>
+            </button>
           </div>
 
           {/* logo — absolutely centered on mobile/tablet so it can never shift; normal flow on desktop */}
@@ -532,21 +554,26 @@ export default function Header() {
           </div>
 
           {/* inline nav when scrolled (desktop) */}
-          {scrolled && <nav className="hidden flex-1 items-center justify-center lg:flex">{navItems(true)}</nav>}
+          {scrolled && (
+            <nav className="hidden flex-1 animate-fade-in items-center justify-center lg:flex">{navItems(true)}</nav>
+          )}
 
           {/* right actions: search (compact) · account · wishlist · cart */}
           <div className={cx("flex flex-1 items-center justify-end gap-0.5 sm:gap-1", scrolled && "lg:flex-none")}>
-            {/* desktop search — icon-only in the compact header, before account, styled like the other action icons */}
-            {scrolled && (
-              <button
-                onClick={() => setSearchOpen(true)}
-                aria-haspopup="dialog"
-                aria-label="Search shoes, bags and more"
-                className="hidden rounded-full p-2 text-neutral-900 transition hover:bg-neutral-100 sm:p-2.5 lg:flex"
-              >
-                <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
-              </button>
-            )}
+            {/* desktop search — icon-only in the compact header, expands smoothly
+                from zero width instead of popping in */}
+            <button
+              onClick={() => setSearchOpen(true)}
+              aria-haspopup="dialog"
+              aria-label="Search shoes, bags and more"
+              aria-hidden={!scrolled}
+              className={cx(
+                "hidden overflow-hidden rounded-full p-2 text-neutral-900 opacity-0 transition-all duration-300 ease-in-out hover:bg-neutral-100 sm:p-2.5 lg:flex",
+                scrolled ? "lg:max-w-[42px] lg:opacity-100" : "lg:max-w-0 lg:min-w-0 lg:pointer-events-none lg:invisible"
+              )}
+            >
+              <IconSearch className="h-[22px] w-[22px]" strokeWidth={2} />
+            </button>
             {/* account */}
             <Link
               href={user ? "/account" : "/login"}
@@ -576,10 +603,20 @@ export default function Header() {
           </div>
         </div>
 
-        {/* nav row (not scrolled) */}
-        {!scrolled && (
-          <nav className="hidden justify-center border-t border-neutral-100 lg:flex">{navItems(false)}</nav>
-        )}
+        {/* nav row (not scrolled) — stays mounted and collapses smoothly into
+            the bar on scroll; the old unmount flipped ~45px instantly.
+            Both grid-rows values in the conditional to avoid a Tailwind
+            base/override class conflict. */}
+        <nav
+          className={cx(
+            "hidden justify-center overflow-hidden border-neutral-100 transition-all duration-300 ease-in-out lg:grid",
+            scrolled ? "lg:grid-rows-[0fr] lg:border-transparent lg:opacity-0 lg:invisible" : "lg:grid-rows-[1fr] lg:border-t"
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="flex justify-center">{navItems(false)}</div>
+          </div>
+        </nav>
 
         {/* mega panel */}
         {hovered && (
