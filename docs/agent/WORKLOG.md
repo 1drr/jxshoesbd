@@ -1,5 +1,26 @@
 # Worklog
 
+## 2026-12-23 (e) — Slug input removed: auto-slug from the product name
+
+**Task (client, in Bengali):** the product-add form's Slug box should not exist — non-technical users don't understand it; the slug should just come from the product name automatically.
+
+**Context:** the build sandbox was recycled between sessions — the repo was re-cloned from GitHub (HEAD `eb98927`, hash-verified, clean tree) before this work; production was never affected. The fresh GitHub PAT the client provided for the re-clone was used inline only (rotate it — see Ops note).
+
+**Two real gaps found while implementing (beyond removing the box):**
+1. The API had **no dedup**: two products with the same name → same slug → raw `409 "A product with this slug already exists"` — exactly the error a non-technical admin cannot resolve. Now: `-2`, `-3`… suffix, automatic.
+2. A **pure-Bengali name slugified to an empty string** → product lived at a broken `/product/` URL. Now: `product-<stamp>` fallback.
+
+**Work done:**
+- `components/admin/ProductNewAdmin.jsx` (the /admin/new-product page form): slug input + `slugTouched` tracking removed; name input no longer mirrors into a slug field; publish success banner uses the slug returned by the API (not the client's guess — the fallback slug is unpredictable client-side).
+- `components/admin/ProductsAdmin.jsx` (editor modal): "URL slug" input removed; name changes no longer touch the slug (edits keep their existing slug — URL stability).
+- `components/admin/product-constants.js` `buildPayload()`: new products send no slug; edits/duplicates send their existing one.
+- `functions/api/products/_shared.js` `uniqueSlug(env, base, excludeId)`: slugify → collision → append `-2`/`-3`…; empty result (non-ASCII-only name) → `product-<stamp>`; PUT passes its own id so a rename never rewrites the slug. POST and PUT now use it (`index.js`, `[id].js`); the old 409 handler stays as a race-condition safety net.
+- POST `/api/products` response now includes `slug`.
+- `scripts/e2e-jx.mjs`: +5 checks — a6 "no manual slug field", a6c ×4 (auto from name, same-name `-2` no 409, Bengali fallback, rename stability) → **135/135** (was 130).
+- New tool `scripts/prod-slug-probe.mjs`: production verification (login → inactive+phantom-image probes → verify → delete → catalog back to pre-probe state) — **8/8 on jxshoesbd.com**; CSRF requires both `X-Admin-CSRF` and `Origin` (headless scripts must send both).
+
+**Verified live (`53e216ff` deployment, custom domain serving it):** probe 8/8; "URL slug" string 0 occurrences in the deployed admin bundle; smoke 200s (home, /shop/babies, /admin/new-product); old hero URLs still 301; catalog still the client's own 0 products.
+
 ## 2026-12-23 (d) — Full pre-work audit + admin password system + hero image complaint fix + hero R2 cleanup + admin responsive deep-fix
 
 **Task (client, in Bengali):** first AUDIT everything done so far (is it all correct, 200% functional, live on GitHub + deployed, any deploy failures, any credentials leaked into code); then — the admin panel must be extremely responsive on ALL devices; the admin must be able to CHANGE their password from the panel (forgot password → "contact Intactic" message, professional, Cloudflare-based, no complicated rules: min 6 chars, must include a number, typed twice); the complained-about hero photo of a woman (breast slightly visible — customer complaint) must be dealt with; admin must be able to upload AND delete hero images with instant disappearance; the admin panel overall should be simple-but-super-modern, clean corporate, with a data-driven dashboard and more organized product upload; then push + deploy + verify live.
