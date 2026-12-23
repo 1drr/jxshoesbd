@@ -1,6 +1,6 @@
 # Project State
 
-**Last updated:** 2026-12-23 (d) — full pre-work audit (git sync / deploy 0-fail / secrets clean / live smoke — all PASS) + admin password change system (D1-backed hash, min 6 + 1 digit + confirm, Forgot → contact Intactic) + hero complaint fixed (campaign-heels model photo → product-only studio pair, old files deleted) + hero image delete cleans R2 instantly + admin responsive deep-fix (zero overflow 320–1920, every section) + data-driven dashboard (today/week/AOV/top products) + drag-drop uploads; e2e **130/130 ×2**; PUSHED + DEPLOYED + production verified
+**Last updated:** 2026-12-23 (d) — full pre-work audit (git sync / deploy 0-fail / secrets clean / live smoke — all PASS) + admin password change system (D1-backed hash, min 6 + 1 digit + confirm, Forgot → contact Intactic) + hero complaint fixed (campaign-heels model photo → product-only studio pair, old files deleted) + hero image delete cleans R2 instantly + admin responsive deep-fix (zero overflow 320–1920, every section) + data-driven dashboard (today/week/AOV/top products) + drag-drop uploads; e2e **130/130 ×2**; PUSHED (`0f9f9d3..efadc11`) + DEPLOYED (`48858723` → superseded by `0bd8e6ef` with the hero 301 redirects) + production verified: journey 29/29, password guards 401/403, old hero URLs 301 to the replacement (zone Cache Rule keeps them honest against the stale Pages edge-cache entry — see WORKLOG (d) for the full story)
 
 ## Done
 
