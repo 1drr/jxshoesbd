@@ -13,6 +13,23 @@ export const BADGES = [null, "new", "best-seller", "sale"];
 export const slugify = (s) =>
   String(s).toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
+/* Auto-slug (2026-12-23): the admin editor no longer shows a slug input, so slugs
+   come from the product name. Pure non-ASCII names (e.g. Bengali) slugify to "" —
+   fall back to product-<stamp>. Collisions (same name used twice) get -2, -3 …
+   instead of the old 409 error a non-technical admin could not resolve.
+   excludeId lets PUT keep its own slug unchanged. */
+export async function uniqueSlug(env, base, excludeId) {
+  const root = slugify(base) || `product-${Date.now().toString(36)}`;
+  let candidate = root, n = 2;
+  for (;;) {
+    const stmt = excludeId
+      ? env.DB.prepare("SELECT id FROM products WHERE slug = ? AND id != ?").bind(candidate, excludeId)
+      : env.DB.prepare("SELECT id FROM products WHERE slug = ?").bind(candidate);
+    if (!(await stmt.first())) return candidate;
+    candidate = `${root}-${n++}`;
+  }
+}
+
 export function validate(p) {
   if (!p.name || typeof p.name !== "string" || p.name.trim().length < 2) return "Product name is required";
   if (!p.category || !SUBCATS[p.category]) return "Invalid category";

@@ -204,7 +204,7 @@ function Editor({ product, categorySizes, brandList, onClose, onSaved }) {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="text-xs font-bold text-neutral-500">Product name *</span>
-                <input value={p.name} onChange={(e) => set({ name: e.target.value, slug: isEdit ? p.slug : slugify(e.target.value) })}
+                <input value={p.name} onChange={(e) => set({ name: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20" placeholder="e.g. RegalStep Oxford Formal Shoe" />
               </label>
               <label className="block">
@@ -224,10 +224,6 @@ function Editor({ product, categorySizes, brandList, onClose, onSaved }) {
                 <select value={p.subcategory} onChange={(e) => set({ subcategory: e.target.value })} className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-700">
                   {CATEGORIES[p.category].map((s) => <option key={s}>{s}</option>)}
                 </select>
-              </label>
-              <label className="block">
-                <span className="text-xs font-bold text-neutral-500">URL slug</span>
-                <input value={p.slug} onChange={(e) => set({ slug: e.target.value })} className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm text-neutral-500 outline-none focus:border-red-700" />
               </label>
               <label className="block">
                 <span className="text-xs font-bold text-neutral-500">Price (Tk) *</span>

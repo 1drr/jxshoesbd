@@ -5,7 +5,7 @@ import { api, tk, uploadImages, notify } from "@/lib/admin-api";
 import { cx } from "@/lib/format";
 import {
   BRANDS, CATEGORIES, CAT_LABEL, BADGES, PRESET_COLORS,
-  slugify, emptyProduct, buildPayload, productChecks,
+  emptyProduct, buildPayload, productChecks,
 } from "./product-constants";
 
 const DRAFT_KEY = "jx_new_product_draft";
@@ -310,7 +310,6 @@ export default function ProductNewAdmin({ goTo }) {
   const [savedAt, setSavedAt] = useState(null);
   const [featureInput, setFeatureInput] = useState("");
   const [descTouched, setDescTouched] = useState(false);
-  const [slugTouched, setSlugTouched] = useState(false); // audit L18: don't clobber manual slug edits
   const set = (patch) => setP((prev) => ({ ...prev, ...patch }));
   const sizes = categorySizes[p.category] || [];
 
@@ -383,12 +382,11 @@ export default function ProductNewAdmin({ goTo }) {
     setBusy(true); setError("");
     try {
       const payload = buildPayload(p);
-      const { id } = await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
+      const { id, slug } = await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-      setSuccess({ id, name: p.name, slug: payload.slug });
+      setSuccess({ id, name: p.name, slug: slug || payload.slug });
       setP(emptyProduct());
       setSavedAt(null);
-      setSlugTouched(false);
       setDescTouched(false); // audit L22: reset template state after publish
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -405,7 +403,6 @@ export default function ProductNewAdmin({ goTo }) {
     setFeatureInput("");
     setSavedAt(null);
     setDraftFound(null);
-    setSlugTouched(false);
     setDescTouched(false);
     setError("");
     setSuccess(null);
@@ -452,7 +449,7 @@ export default function ProductNewAdmin({ goTo }) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="text-xs font-bold text-neutral-500">Product name *</span>
-                <input value={p.name} onChange={(e) => setP((prev) => ({ ...prev, name: e.target.value, slug: slugTouched ? prev.slug : slugify(e.target.value) }))}
+                <input value={p.name} onChange={(e) => setP((prev) => ({ ...prev, name: e.target.value }))}
                   className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
                   placeholder="e.g. RegalStep Oxford Formal Shoe" />
               </label>
@@ -462,11 +459,6 @@ export default function ProductNewAdmin({ goTo }) {
                   className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-700">
                   {(brands.length ? brands : BRANDS).map((b) => <option key={b}>{b}</option>)}
                 </select>
-              </label>
-              <label className="block">
-                <span className="text-xs font-bold text-neutral-500">URL slug — auto-generated, editable</span>
-                <input value={p.slug} onChange={(e) => { setSlugTouched(true); set({ slug: e.target.value }); }}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm text-neutral-500 outline-none focus:border-red-700" placeholder="auto-from-name" />
               </label>
             </div>
 

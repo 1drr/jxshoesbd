@@ -1,5 +1,5 @@
 import { json, err, requireAdmin, csrfOK, rowToProduct, productToRow, logAdmin } from "../_lib.js";
-import { SUBCATS, BADGES, slugify, validate } from "./_shared.js";
+import { SUBCATS, BADGES, slugify, uniqueSlug, validate } from "./_shared.js";
 
 export async function onRequestGet({ env, request }) {
   if (!env.DB) return json({ ok: true, products: [], categorySizes: {}, live: false });
@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   const problem = validate(p);
   if (problem) return err(problem);
 
-  p.slug = slugify(p.slug || p.name);
+  p.slug = await uniqueSlug(env, slugify(p.slug || p.name));
   const row = productToRow(p);
   try {
     const res = await env.DB.prepare(
@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
       row.rating, row.rating_count, row.sizes, row.colors, row.variants, row.images, row.description, row.features,
       row.active, row.sort_order).run();
     await logAdmin(env, "product.create", row.slug, row.name, request);
-    return json({ ok: true, id: res.meta.last_row_id });
+    return json({ ok: true, id: res.meta.last_row_id, slug: row.slug });
   } catch (e) {
     if (String(e?.message || e).includes("UNIQUE")) return err("A product with this slug already exists", 409);
     return err("Insert failed: " + (e?.message || e), 500);

@@ -1,5 +1,5 @@
 import { json, err, requireAdmin, csrfOK, rowToProduct, productToRow, logAdmin } from "../_lib.js";
-import { slugify, validate } from "./_shared.js";
+import { slugify, uniqueSlug, validate } from "./_shared.js";
 
 export async function onRequestPut({ request, env, params }) {
   const { response } = await requireAdmin(request, env);
@@ -14,7 +14,7 @@ export async function onRequestPut({ request, env, params }) {
   const problem = validate(p);
   if (problem) return err(problem);
 
-  p.slug = slugify(p.slug || p.name);
+  p.slug = await uniqueSlug(env, slugify(p.slug || p.name), id);
   const row = productToRow(p);
   try {
     const res = await env.DB.prepare(

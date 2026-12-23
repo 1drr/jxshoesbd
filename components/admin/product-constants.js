@@ -38,11 +38,13 @@ export function emptyProduct() {
   };
 }
 
-/* Build the API payload from form state (same shape used by ProductsAdmin editor) */
+/* Build the API payload from form state (same shape used by ProductsAdmin editor).
+   Slug: new products send none — the API derives it from the name and dedups
+   (-2, -3 …). Edits and duplicates send their existing slug so URLs stay stable. */
 export function buildPayload(p) {
   return {
     ...p,
-    slug: slugify(p.slug || p.name),
+    slug: p.slug ? slugify(p.slug) : undefined,
     price: Number(p.price),
     oldPrice: p.oldPrice ? Number(p.oldPrice) : undefined,
     sortOrder: Math.round(Number(p.sortOrder) || 0),

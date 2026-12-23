@@ -442,6 +442,7 @@ console.log("\n■ ADMIN PANEL");
   // a6 Add Product (full journey with upload)
   await page.locator("button:has-text('Add Product')").first().click();
   await page.waitForTimeout(1000);
+  check("a6 editor has no manual slug field (auto from name)", (await page.locator("label:has-text('URL slug')").count()) === 0);
   await page.locator("input[placeholder='e.g. RegalStep Oxford Formal Shoe']").fill("Audit Test Runner Sneaker");
   /* exact text: has-text('Men') would also hit the sidebar "Pages & Menu" (substring) */
   await page.locator("button", { hasText: /^Men$/ }).click();
@@ -493,6 +494,38 @@ console.log("\n■ ADMIN PANEL");
   check("a6b audit product gone from storefront", !pub4.includes(newSlug));
   const imgAfter = await page.evaluate(async (key) => (await fetch(`/api/img/${key}`)).status, auditImgKey);
   check("a6b product image removed from R2 (404)", imgAfter === 404, `${imgAfter} for ${auditImgKey}`);
+
+  // a6c: auto-slug rules (2026-12-23: slug input removed from the editor)
+  const slugProbe = await page.evaluate(async () => {
+    const H = { "Content-Type": "application/json", "X-Admin-CSRF": "1" };
+    const seeded = (await (await fetch("/api/products")).json()).products[0];
+    const img = seeded?.variants?.[0]?.images?.[0];
+    const mk = (name) => ({ name, brand: "StepMax", category: "men", subcategory: "Sports Shoes",
+      price: 1999, active: true, description: "slug probe", features: [], sizes: [40],
+      variants: [{ colorName: "Black", colorHex: "#171717", images: img ? [img] : [], sizes: [40] }] });
+    const post = (name) => fetch("/api/products", { method: "POST", headers: H, body: JSON.stringify(mk(name)) }).then((r) => r.json());
+    const a = await post("Dedup Probe Runner");
+    const b = await post("Dedup Probe Runner");
+    const c = await post("বাংলা প্রোব জুতা");
+    const list = (await (await fetch("/api/products?all=1")).json()).products;
+    const byId = Object.fromEntries(list.map((p) => [p.id, p]));
+    /* rename the -2 probe through the API: slug must stay put (URL stability) */
+    let renamedSlug = null;
+    if (b.ok && byId[b.id]) {
+      const put = await (await fetch(`/api/products/${b.id}`, { method: "PUT", headers: H,
+        body: JSON.stringify({ ...byId[b.id], name: "Dedup Probe Renamed" }) })).json();
+      renamedSlug = put.ok ? put.product?.slug : `PUT ${put.error || ""}`;
+    }
+    for (const r of [a, b, c]) if (r.ok) await fetch(`/api/products/${r.id}`, { method: "DELETE", headers: H });
+    return { first: a.ok ? byId[a.id]?.slug : `POST ${a.error}`,
+            second: b.ok ? byId[b.id]?.slug : `POST ${b.error}`,
+            bengali: c.ok ? byId[c.id]?.slug : `POST ${c.error}`,
+            renamedSlug };
+  });
+  check("a6c no-slug POST → slug from name", slugProbe.first === "dedup-probe-runner", JSON.stringify(slugProbe.first));
+  check("a6c same name again → -2 suffix (no 409)", slugProbe.second === "dedup-probe-runner-2", JSON.stringify(slugProbe.second));
+  check("a6c Bengali-only name → product-<stamp> fallback", /^product-/.test(slugProbe.bengali || ""), JSON.stringify(slugProbe.bengali));
+  check("a6c rename keeps slug (URL stability)", slugProbe.renamedSlug === "dedup-probe-runner-2", JSON.stringify(slugProbe.renamedSlug));
 
   // a8 orders
   await page.locator("button:has-text('Orders')").first().click();
