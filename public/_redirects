@@ -1,0 +1,4 @@
+# removed 2026-12-23 (client customer complaint) — old campaign-heels model
+# photos now 301 to the replacement product-only studio images
+/hero/campaign-heels-wide.jpg /hero/heels-studio-wide.jpg 301
+/hero/campaign-heels-tall.jpg /hero/heels-studio-tall.jpg 301
