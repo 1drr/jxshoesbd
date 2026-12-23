@@ -176,6 +176,16 @@ function validateFooterCols(list) {
   return null;
 }
 
+/* /api/img/<key> references inside any string (hero slide images, product
+   rows' JSON columns) — unanchored so JSON-encoded arrays also match */
+function heroR2Keys(raw) {
+  const keys = new Set();
+  const rx = /\/api\/img\/([a-z0-9][a-z0-9-]*\.(?:jpg|jpeg|png|webp|gif|avif))/gi;
+  let m;
+  while ((m = rx.exec(String(raw)))) keys.add(m[1].toLowerCase());
+  return keys;
+}
+
 export async function onRequestPut({ request, env }) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
@@ -186,6 +196,31 @@ export async function onRequestPut({ request, env }) {
     /^categorySizes$|^shipping$|^brands$|^heroSlides$|^promos$|^footer$|^pageAbout$|^pagePrivacy$|^pageTerms$|^navItems$|^menuSubcats$|^menuColors$|^footerCols$/.test(k)
   );
   if (!entries.length) return err("Nothing to save");
+
+  /* heroSlides: capture which R2-hosted images the CURRENT slides use, so
+     removed/replaced slides can have their uploads deleted from storage
+     right here — deleting a hero image in the panel must make it vanish
+     from the store immediately (client request 2026-12-22 (d)). Static
+     bundled /hero/*.jpg files are not R2 objects and are simply re-served
+     from the new slide list. */
+  let staleHeroKeys = null;
+  if (entries.some(([k]) => k === "heroSlides") && env.DB && env.IMAGES) {
+    try {
+      const oldRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'heroSlides'").first();
+      const oldKeys = oldRow ? heroR2Keys(oldRow.value) : new Set();
+      const newKeys = heroR2Keys(JSON.stringify(body.heroSlides));
+      /* uploads are content-deduped — a hero image key may also be used by a
+         product row; never delete those (same guard as the product flow) */
+      const prodRows = await env.DB.prepare("SELECT images, variants FROM products").all();
+      const usedByProducts = new Set();
+      for (const r of prodRows.results || []) {
+        for (const k of heroR2Keys(String(r.images || ""))) usedByProducts.add(k);
+        for (const k of heroR2Keys(String(r.variants || ""))) usedByProducts.add(k);
+      }
+      staleHeroKeys = [...oldKeys].filter((k) => !newKeys.has(k) && !usedByProducts.has(k));
+    } catch { /* cleanup is best-effort */ }
+  }
+
   for (const [key, value] of entries) {
     const pageKind = key === "pageAbout" ? "about" : key === "pagePrivacy" || key === "pageTerms" ? "legal" : null;
     if (pageKind) {
@@ -240,5 +275,15 @@ export async function onRequestPut({ request, env }) {
     ).bind(key, JSON.stringify(value)).run();
   }
   await logAdmin(env, "settings.save", entries.map(([k]) => k).join(", "), null, request);
+
+  /* best-effort: remove R2 images that are no longer referenced by any hero
+     slide (removed or replaced slides) */
+  if (staleHeroKeys && staleHeroKeys.length) {
+    let removed = 0;
+    for (const key of staleHeroKeys) {
+      try { await env.IMAGES.delete(key); removed++; } catch { /* non-fatal */ }
+    }
+    if (removed) await logAdmin(env, "hero.cleanup", "heroSlides", `${removed} unused hero image file(s) removed from storage`, request);
+  }
   return json({ ok: true, saved: entries.map(([k]) => k) });
 }

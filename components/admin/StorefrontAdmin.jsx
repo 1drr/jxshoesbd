@@ -95,7 +95,7 @@ function SlideEditor({ slide, onChange, onRemove, onMove, index, total, busySave
       </div>
 
       {/* copy */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs font-bold text-neutral-500">Chip label</span>
           <input value={s.chip || ""} onChange={(e) => onChange({ ...s, chip: e.target.value })} placeholder="New Season Drop" className={inputCls} />
@@ -120,7 +120,7 @@ function SlideEditor({ slide, onChange, onRemove, onMove, index, total, busySave
       </div>
 
       {/* CTAs */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(s.ctas || []).map((c, i) => (
           <div key={i} className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="flex items-center justify-between">
@@ -135,7 +135,7 @@ function SlideEditor({ slide, onChange, onRemove, onMove, index, total, busySave
                   className="rounded px-1 py-1.5 text-xs font-bold text-red-700 transition hover:underline">Remove</button>
               </div>
             </div>
-            <div className="mt-2 grid gap-2">
+            <div className="mt-2 grid grid-cols-1 gap-2">
               <input value={c.label || ""} onChange={(e) => setCta(i, { label: e.target.value })} placeholder="Shop Sneakers"
                 className="rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-red-700" aria-label={`CTA ${i + 1} label`} />
               <input value={c.href || ""} onChange={(e) => setCta(i, { href: e.target.value })} placeholder="/shop"
@@ -284,7 +284,7 @@ export default function StorefrontAdmin() {
       <Card title="Brands" hint="Shop filters, mega menu, brand showcase and the product form all read this list.">
         <div className="space-y-2.5">
           {brands.map((b, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[1fr_1fr_1.2fr_auto]">
+            <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3 lg:grid-cols-[1fr_1fr_1.2fr_auto]">
               <label className="block">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Name *</span>
                 <input value={b.name || ""} onChange={(e) => setBrands((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value, slug: x.slug || slugify(e.target.value) } : x)))}
@@ -318,7 +318,7 @@ export default function StorefrontAdmin() {
 
       {/* ── footer contact ── */}
       <Card title="Footer & contact info" hint="Shown in the footer info column and the header hotline. Also used by the About page contact strip.">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="text-xs font-bold text-neutral-500">Hotline *</span>
             <input value={footer.hotline || ""} onChange={(e) => setFooter({ ...footer, hotline: e.target.value })} placeholder="09612-345678" className={inputCls} />
@@ -362,7 +362,7 @@ export default function StorefrontAdmin() {
               </div>
               <div className="mt-2 space-y-2">
                 {col.links.map((l, li) => (
-                  <div key={li} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+                  <div key={li} className="grid grid-cols-1 gap-2 lg:grid-cols-[1fr_1.4fr_auto]">
                     <input value={l.label || ""} onChange={(e) => setFooterCols((prev) => prev.map((c, j) => (j === ci ? { ...c, links: c.links.map((x, k) => (k === li ? { ...x, label: e.target.value } : x)) } : c)))}
                       placeholder="Link label" aria-label={`Column ${ci + 1} link ${li + 1} label`}
                       className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-700" />

@@ -57,6 +57,7 @@ function VariantEditor({ variant, index, total, sizes, onChange, onRemove, onMov
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [upErr, setUpErr] = useState("");
+  const [dropActive, setDropActive] = useState(false);
 
   async function handleFiles(files) {
     if (!files?.length) return;
@@ -143,8 +144,13 @@ function VariantEditor({ variant, index, total, sizes, onChange, onRemove, onMov
         </div>
       </div>
 
-      {/* images for this color */}
-      <div className="mt-3">
+      {/* images for this color — click or drop files; first image is the cover */}
+      <div
+        className={`mt-3 rounded-xl transition ${dropActive ? "ring-2 ring-red-700 ring-offset-2" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); setDropActive(true); }}
+        onDragLeave={() => setDropActive(false)}
+        onDrop={(e) => { e.preventDefault(); setDropActive(false); handleFiles(e.dataTransfer?.files); }}
+      >
         <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
           Images for this color — first image is the storefront cover
         </p>
@@ -168,20 +174,20 @@ function VariantEditor({ variant, index, total, sizes, onChange, onRemove, onMov
             </div>
           ))}
           <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-            className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-neutral-300 text-neutral-400 transition hover:border-red-700 hover:text-red-700 disabled:opacity-40">
+            className={`flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-neutral-400 transition hover:border-red-700 hover:text-red-700 disabled:opacity-40 ${dropActive ? "border-red-700 bg-red-50 text-red-700" : "border-neutral-300"}`}>
             {uploading ? (
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-300 border-t-red-700" />
             ) : (
               <>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 20h16" /></svg>
-                <span className="text-[10px] font-bold">Upload</span>
+                <span className="text-[10px] font-bold">{dropActive ? "Drop here" : "Upload"}</span>
               </>
             )}
           </button>
         </div>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden
           onChange={(e) => handleFiles(e.target.files)} />
-        <p className="mt-1.5 text-[11px] text-neutral-400">JPG / PNG / WEBP, up to 5 MB each — select several at once.</p>
+        <p className="mt-1.5 text-[11px] text-neutral-400">Drag & drop or click to upload · JPG / PNG / WEBP, up to 5 MB each — select several at once.</p>
         {upErr && <p className="mt-1.5 text-[12px] font-semibold text-red-700">{upErr}</p>}
       </div>
     </div>
@@ -439,11 +445,11 @@ export default function ProductNewAdmin({ goTo }) {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px]">
         {/* ── form column ── */}
         <div className="space-y-4">
           <SectionCard step="1" title="Basics" hint="Name, brand, category and pricing — the essentials every product needs.">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="text-xs font-bold text-neutral-500">Product name *</span>
                 <input value={p.name} onChange={(e) => setP((prev) => ({ ...prev, name: e.target.value, slug: slugTouched ? prev.slug : slugify(e.target.value) }))}
@@ -478,7 +484,7 @@ export default function ProductNewAdmin({ goTo }) {
               ))}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="block">
                 <span className="text-xs font-bold text-neutral-500">Subcategory *</span>
                 <select value={p.subcategory} onChange={(e) => set({ subcategory: e.target.value })}
@@ -530,8 +536,13 @@ export default function ProductNewAdmin({ goTo }) {
                 Description
                 <button type="button" onClick={applyTemplate} className="-my-1.5 rounded px-1 py-1.5 text-[11px] font-bold text-red-700 transition hover:underline">Insert starter template</button>
               </span>
-              <textarea rows="4" value={p.description} onChange={(e) => { set({ description: e.target.value }); setDescTouched(true); }}
-                className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
+              <textarea rows="4" value={p.description} onChange={(e) => {
+                set({ description: e.target.value }); setDescTouched(true);
+                /* autosize — grows with the text so long descriptions stay readable */
+                e.target.style.height = "auto";
+                e.target.style.height = `${e.target.scrollHeight}px`;
+              }}
+                className="mt-1 w-full resize-none rounded-lg border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
                 placeholder="Describe the material, comfort and ideal use…" />
               <span className="mt-1 block text-right text-[10px] text-neutral-400">{(p.description || "").length} chars · {descTouched ? "edited" : "optional"}</span>
             </label>

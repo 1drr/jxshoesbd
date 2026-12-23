@@ -1,5 +1,40 @@
 # Worklog
 
+## 2026-12-23 (d) — Full pre-work audit + admin password system + hero image complaint fix + hero R2 cleanup + admin responsive deep-fix
+
+**Task (client, in Bengali):** first AUDIT everything done so far (is it all correct, 200% functional, live on GitHub + deployed, any deploy failures, any credentials leaked into code); then — the admin panel must be extremely responsive on ALL devices; the admin must be able to CHANGE their password from the panel (forgot password → "contact Intactic" message, professional, Cloudflare-based, no complicated rules: min 6 chars, must include a number, typed twice); the complained-about hero photo of a woman (breast slightly visible — customer complaint) must be dealt with; admin must be able to upload AND delete hero images with instant disappearance; the admin panel overall should be simple-but-super-modern, clean corporate, with a data-driven dashboard and more organized product upload; then push + deploy + verify live.
+
+**Audit (all PASS, tools: `scripts/audit-secrets.sh`, `scripts/admin-responsive.mjs`, `scripts/overflow-probe.mjs`):**
+1. Git: local `0f9f9d3` == GitHub main, 0 unpushed/uncommitted.
+2. Cloudflare: 7 deployments, 0 non-success stages; latest `0069be98` aliased to jxshoesbd.com; live bundle == deployment == local build (`afab6d5f`).
+3. Secrets: working tree + EVERY blob of EVERY commit scanned for credential patterns (ghp_/cfat_/AKIA/private keys/sk-) — clean; `.dev.vars` never committed + gitignored; the only password literal is an intentional negative-test string.
+4. Live smoke 13/13 routes 200 + real contact + fresh e2e **111/111**.
+
+**Work done — admin password (all Cloudflare-native: D1 + Workers, no redeploy needed):**
+- `functions/api/auth/change-password.js` (new): session + CSRF + rate-limited (shares the login 5/15min counter), rules exactly as ordered — min 6 chars, ≥1 digit, different from current; new hash stored in D1 settings `adminHash`; fresh session cookie on success; admin_log entry.
+- `functions/api/auth/login.js`: D1 `adminHash` overrides the deploy-time `env.ADMIN_HASH`.
+- `components/admin/SettingsAdmin.jsx`: "Admin password" card — current/new/confirm fields with eye toggles, live rule feedback ("at least 6", "include a number", "must match"), green ok state, disabled until valid, and the note: "Forgot your password? **Contact Intactic** — the store's technology partner."
+- Login screen: "Forgot password?" link → professional message pointing to Intactic.
+
+**Work done — hero image complaint:**
+- VLM modesty audit of all model-led hero photos: the `campaign-heels` slide (woman in a flowing terracotta dress) is the complaint's subject (VLM: chest covered but the flowing-dress shot is the risky one for this market). Replaced with a **product-only** studio pair — AI-generated matching wide (via image-edit from the approved tall crop, so both crops show the same sandal) + tall images, new slide `heels-studio` in `DEFAULT_HERO_SLIDES`; old `campaign-heels-*.jpg` files DELETED from the bundle (verified: no other references).
+- `functions/api/settings.js`: when `heroSlides` is saved, R2 images that are no longer referenced by any slide (removed slides or replaced images) — and are not used by any product row (uploads are content-deduped) — are deleted from storage immediately ("ডিলিট করলেই সাথে সাথে গায়েব"), with an admin_log entry. Static bundled `/hero/*.jpg` are not R2 objects (bundle files).
+
+**Work done — admin responsive deep-fix (the client suspected residual issues — they were right):**
+- The sweep (320/390/768/1280/1920 × all 8 sections) found real overflows at 320px (Dashboard 88px, Pages 69px, Storefront 22px) and 768px (Storefront 79px, Pages 3px).
+- Root cause 1: Tailwind `grid gap-X lg:grid-cols-Y` with NO base columns → implicit **auto tracks** size to the item's max-content (392px+ cards). Fix: explicit `grid-cols-1` on every such grid (15 places across 5 admin components).
+- Root cause 2: fixed-column row templates (`sm:grid-cols-[1fr_1fr_1.2fr_auto]` etc.) activating at `sm:` (640px) while the tablet content area is only ~464px (sidebar takes 256px). Fix: those templates now start at `lg:` (5 places).
+- Result: **zero horizontal overflow at every width from 320 to 1920 on every admin section** (`scripts/admin-responsive.mjs`).
+
+**Work done — admin modernization:**
+- Dashboard: KPI row is now Today's sales / This week / All-time revenue (with AOV) / Needs action (with live-product count); new **Top products — 30 days** card (aggregated from order items in `functions/api/stats.js`: today/week revenue, AOV, top 5 by qty).
+- Product form: image upload is now **drag & drop** (dropzone ring + "Drop here" state, same 5MB/type guards), description textarea **autosizes** as you type.
+- VLM design review of dashboard/settings/hero: "generally polished and professional".
+
+**Verification:** e2e extended to **130 checks, 130/130 ×2 runs, 0 console errors** — new: s3d (heels-studio slide serves, campaign-heels gone), a16 password system ×10 (CSRF 403, wrong current 401, short 400, no-digit 400, same-as-current 400, valid change, old rejected, new accepted, restore, re-login), a17 hero R2 cleanup ×4 (upload → slide live → remove → image 404); a2 dashboard checks updated for the new KPI cards; suite start also purges stale saved heroSlides rows from crashed runs.
+
+**Deploy:** pushed `main` → deployed, see PROJECT_STATE for the id; production verified live (heels-studio slide on jxshoesbd.com, campaign-heels 404, password endpoint non-destructive checks, customer journey full pass — details in PROJECT_STATE).
+
 ## 2026-12-22 (c) — Category tile redesign (matched icon family) + Babies category + real store contact + admin panel redesign
 
 **Task (client, in Bengali):** replace the random-looking product-photo category tiles with one theme-based design (same theme, different relevant icons — "visually more pro-grade and balanced"); **add a Babies category** (babies have shoes too); **everywhere address and phone appear must be editable from the admin panel** — real data provided: Shop No #209, 1st Floor, Finlay South City, Bahaddarhat, Chattogram · 01607118509; make the **admin panel pro-grade, fully responsive, simpler, modern, easy, catchy, perfectly aligned** ("like a 45-year-old highest-paid developer"); investigate why /admin login sometimes fails ("case doesn't matter, right?"); test everything, push, deploy, verify live.

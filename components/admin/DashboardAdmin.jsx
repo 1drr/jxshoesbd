@@ -54,13 +54,13 @@ export default function DashboardAdmin({ goTo }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-        <StatCard label="Active products" value={stats.products} />
-        <StatCard label="Total orders" value={stats.orders} sub={`${stats.pending || 0} pending`} />
-        <StatCard label="Revenue" value={tk(stats.revenue)} tone="green" sub="All-time · excludes cancelled" />
-        <StatCard label="Needs action" value={stats.pending || 0} tone="red" sub="Pending orders" />
+        <StatCard label="Today's sales" value={tk(stats.today?.revenue)} tone="red" sub={`${stats.today?.orders || 0} order${stats.today?.orders === 1 ? "" : "s"} today`} />
+        <StatCard label="This week" value={tk(stats.week?.revenue)} sub={`${stats.week?.orders || 0} orders in the last 7 days`} />
+        <StatCard label="All-time revenue" value={tk(stats.revenue)} tone="green" sub={`Avg. order ${tk(stats.aov)} · ${stats.orders} orders`} />
+        <StatCard label="Needs action" value={stats.pending || 0} tone="red" sub={`${stats.products} live products · pending orders`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {/* last 7 days chart */}
         <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-3">
           <p className="text-sm font-extrabold text-neutral-950">Orders — last 7 days</p>
@@ -100,6 +100,27 @@ export default function DashboardAdmin({ goTo }) {
           <button onClick={() => goTo("orders")} className="mt-5 w-full rounded-full bg-neutral-950 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-red-700">
             Manage orders
           </button>
+        </div>
+
+        {/* top products of the last 30 days — aggregated from order items */}
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-2">
+          <p className="text-sm font-extrabold text-neutral-950">Top products — 30 days</p>
+          {stats.topProducts?.length ? (
+            <ol className="mt-3 divide-y divide-neutral-100">
+              {stats.topProducts.map((p, i) => (
+                <li key={p.name} className="flex items-center gap-3 py-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[11px] font-extrabold text-neutral-500">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-800" title={p.name}>{p.name}</span>
+                  <span className="shrink-0 text-xs font-bold text-neutral-400">{p.qty} sold</span>
+                  <span className="w-20 shrink-0 text-right text-sm font-extrabold text-neutral-950">{tk(p.revenue)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-4 text-[13px] leading-relaxed text-neutral-400">
+              No sales in the last 30 days yet. Your best sellers appear here as soon as orders come in.
+            </p>
+          )}
         </div>
       </div>
 

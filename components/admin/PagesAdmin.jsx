@@ -177,7 +177,7 @@ export default function PagesAdmin() {
       >
         <div className="space-y-2.5">
           {navItems.map((n, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3 sm:grid-cols-[1fr_1.4fr_140px_auto]">
+            <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3 lg:grid-cols-[1fr_1.4fr_140px_auto]">
               <label className="block">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Label *</span>
                 <input value={n.label || ""} onChange={(e) => setNavItems((prev) => prev.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
@@ -220,7 +220,7 @@ export default function PagesAdmin() {
         title="Mega menu columns"
         hint="The link lists inside the Men / Women / Kids dropdown panels, plus the By Color list — one entry per line. Brand and Size columns follow the Brands list and Settings size chart."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {[
             ["men", "Men — All Shoes column"],
             ["women", "Women — All Shoes column"],
@@ -252,7 +252,7 @@ export default function PagesAdmin() {
 
       {/* ── About page ── */}
       <Card title="About page" hint="Everything on /about — hero, stat cards, story, milestones and value cards. The contact strip follows the Storefront section's footer settings.">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="text-xs font-bold text-neutral-500">Kicker (small red label)</span>
             <input value={about.kicker} onChange={(e) => setAbout({ ...about, kicker: e.target.value })} placeholder="Who we are" aria-label="About kicker" className={inputCls} />
@@ -270,7 +270,7 @@ export default function PagesAdmin() {
         <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-neutral-400">Stat cards</p>
         <div className="mt-2 space-y-2">
           {about.stats.map((s, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
+            <div key={i} className="grid grid-cols-1 gap-2 lg:grid-cols-[140px_1fr_auto]">
               <input value={s.value} onChange={(e) => setAbout((prev) => ({ ...prev, stats: prev.stats.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) }))}
                 placeholder="12+" aria-label={`Stat ${i + 1} value`} className="rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-red-700" />
               <input value={s.label} onChange={(e) => setAbout((prev) => ({ ...prev, stats: prev.stats.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) }))}
@@ -288,7 +288,7 @@ export default function PagesAdmin() {
           )}
         </div>
 
-        <div className="mt-4 grid gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-3">
           <label className="block">
             <span className="text-xs font-bold text-neutral-500">Our story heading</span>
             <input value={about.storyTitle} onChange={(e) => setAbout({ ...about, storyTitle: e.target.value })} aria-label="About story heading" className={inputCls} />
@@ -302,7 +302,7 @@ export default function PagesAdmin() {
         <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-neutral-400">Milestones</p>
         <div className="mt-2 space-y-2">
           {about.milestones.map((m, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
+            <div key={i} className="grid grid-cols-1 gap-2 lg:grid-cols-[140px_1fr_auto]">
               <input value={m.year} onChange={(e) => setAbout((prev) => ({ ...prev, milestones: prev.milestones.map((x, j) => (j === i ? { ...x, year: e.target.value } : x)) }))}
                 placeholder="2014" aria-label={`Milestone ${i + 1} year`} className="rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-red-700" />
               <input value={m.text} onChange={(e) => setAbout((prev) => ({ ...prev, milestones: prev.milestones.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) }))}
@@ -320,7 +320,7 @@ export default function PagesAdmin() {
           )}
         </div>
 
-        <div className="mt-4 grid gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-3">
           <label className="block">
             <span className="text-xs font-bold text-neutral-500">Values heading</span>
             <input value={about.valuesTitle} onChange={(e) => setAbout({ ...about, valuesTitle: e.target.value })} aria-label="About values heading" className={inputCls} />
@@ -353,7 +353,7 @@ export default function PagesAdmin() {
         const saveLabel = page === "privacy" ? "Save privacy page" : "Save terms page";
         return (
           <Card key={page} title={title} hint="Hero copy plus titled sections — the article list on the page. Separate paragraphs inside a section with a blank line.">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-bold text-neutral-500">Kicker</span>
                 <input value={L.kicker} onChange={(e) => setLegal((prev) => ({ ...prev, [page]: { ...prev[page], kicker: e.target.value } }))}

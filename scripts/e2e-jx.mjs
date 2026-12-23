@@ -124,6 +124,16 @@ console.log("\n■ STOREFRONT");
     check("s3c babies icon asset serves", babiesImg === 200, String(babiesImg));
   }
 
+  // s3d hero: the modest heels-studio slide (2026-12-22 (d) client complaint
+  // replacement) renders; the removed campaign-heels model photo is gone
+  {
+    const homeHtml = await page.content();
+    check("s3d heels-studio hero slide serves", homeHtml.includes("/hero/heels-studio-wide.jpg"));
+    check("s3d campaign-heels model photo removed", !homeHtml.includes("campaign-heels"));
+    const img = await page.evaluate(async () => (await fetch("/hero/heels-studio-wide.jpg")).status);
+    check("s3d heels-studio image asset 200", img === 200, `${img}`);
+  }
+
   // s4 shop filters
   await page.goto(BASE + "/shop", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(1200);
@@ -338,8 +348,11 @@ console.log("\n■ ADMIN PANEL");
   // a2 dashboard
   const dashText = await page.locator("main").textContent();
   const activeCount = await page.evaluate(async () => (await (await fetch("/api/products")).json()).products.length);
-  check("a2 active products count matches live catalog", (await page.locator("main div.grid > div").first().textContent()).includes(String(activeCount)), `expected ${activeCount} on dashboard`);
-  check("a2 revenue + orders present", dashText.includes("Revenue") && dashText.includes("Tk"));
+  /* the "Needs action" card renders the count in its own <p> sub — reading
+     main.textContent concatenates it with the pending count ("1832 live…") */
+  const liveProductsLine = await page.locator("p:has-text('live products')").first().textContent();
+  check("a2 active products count matches live catalog", liveProductsLine?.trim() === `${activeCount} live products · pending orders`, `got "${liveProductsLine?.trim()}", expected ${activeCount}`);
+  check("a2 revenue + orders present", dashText.toLowerCase().includes("revenue") && dashText.includes("Tk"));
   const bars = await page.locator("div.flex.h-36 > div").count();
   check("a2 7-day chart zero-filled bars", bars === 7, `${bars}`);
   check("a2 recent orders table has rows", (await page.locator("table tbody tr").count()) > 0);
@@ -770,6 +783,86 @@ console.log("\n■ ADMIN PANEL");
   check("a19 login rate limit kicks in (429)", limited);
   execSync("npx wrangler d1 execute jxshoes-db --local --command 'DELETE FROM login_attempts' 2>/dev/null", { cwd: ".", stdio: "ignore" });
 
+  /* a16 admin password change (2026-12-22 (d)): rules, auth, rotation, D1 hash */
+  {
+    // sign back in (a12 expired the session)
+    const loginStatus = await page.evaluate(async (pw) => {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+      return r.status;
+    }, PW_ADMIN);
+    check("a16 re-login before password test", loginStatus === 200, `${loginStatus}`);
+
+    const chpw = (body, withCsrf = true) => page.evaluate(async ({ body, withCsrf }) => {
+      const headers = { "Content-Type": "application/json" };
+      if (withCsrf) headers["X-Admin-CSRF"] = "1";
+      const r = await fetch("/api/auth/change-password", { method: "POST", headers, body: JSON.stringify(body) });
+      let data = {};
+      try { data = await r.json(); } catch { /* html */ }
+      return { status: r.status, error: data.error || "" };
+    }, { body, withCsrf });
+
+    check("a16 change-password without CSRF → 403", (await chpw({ currentPassword: PW_ADMIN, newPassword: "New-Pass-123" }, false)).status === 403);
+    check("a16 wrong current password → 401", (await chpw({ currentPassword: "totally-wrong-9", newPassword: "New-Pass-123" })).status === 401);
+    check("a16 short new password (<6) → 400", (await chpw({ currentPassword: PW_ADMIN, newPassword: "ab12" })).status === 400);
+    check("a16 new password without a number → 400", (await chpw({ currentPassword: PW_ADMIN, newPassword: "abcdefgh" })).status === 400);
+    check("a16 same as current → 400", (await chpw({ currentPassword: PW_ADMIN, newPassword: PW_ADMIN })).status === 400);
+
+    const okChange = await chpw({ currentPassword: PW_ADMIN, newPassword: "Audit-Pass-2026" });
+    check("a16 valid change → 200", okChange.status === 200, okChange.error);
+
+    const oldLogin = await page.evaluate(async (pw) => (await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })).status, PW_ADMIN);
+    const newLogin = await page.evaluate(async (pw) => (await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })).status, "Audit-Pass-2026");
+    check("a16 old password rejected after change", oldLogin === 401, `${oldLogin}`);
+    check("a16 new password accepted (D1 hash live)", newLogin === 200, `${newLogin}`);
+
+    // restore the original password so the rest of the suite + prod-verify keep working
+    const restore = await chpw({ currentPassword: "Audit-Pass-2026", newPassword: PW_ADMIN });
+    check("a16 password restored", restore.status === 200, restore.error);
+    const reLogin = await page.evaluate(async (pw) => (await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) })).status, PW_ADMIN);
+    check("a16 original password works again", reLogin === 200, `${reLogin}`);
+  }
+
+  /* a17 hero image delete → R2 storage cleanup (2026-12-22 (d)): removing a
+     slide (or its image) from the saved heroSlides must delete the uploaded
+     file from storage immediately */
+  {
+    const up = await page.evaluate(async () => {
+      // a real 8x8 PNG via canvas (the /api/upload guards reject fake bytes)
+      const c = document.createElement("canvas");
+      c.width = c.height = 8;
+      const g = c.getContext("2d");
+      g.fillStyle = "#e63946";
+      g.fillRect(0, 0, 8, 8);
+      const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+      const fd = new FormData();
+      fd.append("files", blob, "hero-cleanup-test.png");
+      const r = await fetch("/api/upload", { method: "POST", headers: { "X-Admin-CSRF": "1" }, body: fd });
+      return (await r.json()).uploaded?.[0];
+    });
+    check("a17 hero test image uploaded", !!up?.url, JSON.stringify(up));
+
+    if (up?.url) {
+      const cfg0 = await page.evaluate(async () => (await (await fetch("/api/config")).json()));
+      const slides = cfg0.heroSlides || [];
+      const withTest = [...slides, { id: "cleanup-test", image: up.url, alt: "cleanup test", title: "Cleanup Test", sub: "temporary", accent: "#e63946", ctas: [{ label: "Shop", href: "/shop" }] }];
+      const save1 = await page.evaluate(async (slides) => {
+        const r = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json", "X-Admin-CSRF": "1" }, body: JSON.stringify({ heroSlides: slides }) });
+        return r.status;
+      }, withTest);
+      check("a17 hero slide with R2 image saved", save1 === 200, `${save1}`);
+      const live = await page.evaluate(async (u) => (await fetch(u)).status, up.url);
+      check("a17 image serves while the slide is live", live === 200, `${live}`);
+
+      const save2 = await page.evaluate(async (slides) => {
+        const r = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json", "X-Admin-CSRF": "1" }, body: JSON.stringify({ heroSlides: slides }) });
+        return r.status;
+      }, slides);
+      check("a17 slide removed + saved", save2 === 200, `${save2}`);
+      const gone = await page.evaluate(async (u) => (await fetch(u)).status, up.url);
+      check("a17 removed hero image deleted from storage (404)", gone === 404, `${gone}`);
+    }
+  }
+
   // a18 admin mobile drawer
   const mctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
   FONT_BLOCK(mctx2);
@@ -785,7 +878,8 @@ console.log("\n■ ADMIN PANEL");
   await mp2.screenshot({ path: SHOTS + "/admin-390.png" });
   await mctx2.close();
 
-  // a16 unauth guards via API
+  // a16 unauth guards via API (clear the session the password tests restored)
+  await ctx.clearCookies();
   const guards = await page.evaluate(async () => {
     const st = async (p, o = {}) => (await fetch(p, o)).status;
     return [

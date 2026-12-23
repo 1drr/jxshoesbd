@@ -53,6 +53,7 @@ function Login({ onDone }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [forgot, setForgot] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
@@ -116,6 +117,16 @@ function Login({ onDone }) {
             >
               {busy ? "Signing in…" : "Sign In"}
             </button>
+            {/* forgot password — resets are handled by the store's technology
+                partner (client instruction, 2026-12-22 (d)) */}
+            <button type="button" onClick={() => setForgot((f) => !f)} className="mt-4 block w-full text-center text-[13px] font-semibold text-neutral-400 underline underline-offset-4 transition hover:text-white">
+              Forgot password?
+            </button>
+            {forgot && (
+              <p className="mt-3 rounded-lg border border-white/10 bg-neutral-800/70 px-4 py-3 text-[13px] leading-relaxed text-neutral-300">
+                Please <span className="font-bold text-white">contact Intactic</span> — the store&apos;s technology partner — to reset the admin password.
+              </p>
+            )}
           </form>
         </div>
         <p className="mt-4 text-center text-[11px] text-neutral-500">Sessions expire after 8 hours · Login is rate-limited</p>
